@@ -1,5 +1,7 @@
 """Config command implementation"""
 
+import sys
+
 import click
 import yaml
 import json

@@ -1,0 +1,12 @@
+
+> docscope-ui@1.0.0 test:e2e
+> playwright test --grep narrow layout
+
+
+Running 1 test using 1 worker
+
+(node:20108) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 tests/e2e/reader.spec.mjs:178:1 › narrow layout and dark theme remain usable (716ms)
+
+  1 passed (2.0s)

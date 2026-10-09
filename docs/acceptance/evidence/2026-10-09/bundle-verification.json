@@ -1,0 +1,15 @@
+{
+  "platform": "macOS-15.6.1-arm64-arm-64bit",
+  "executable": "<checkout>/dist/DocScope.app/Contents/MacOS/DocScope",
+  "checks": [
+    "frozen CLI runs without Python on PATH",
+    "fresh profile, unrelated cwd, authenticated readiness",
+    "offline UI and PDF assets present",
+    "folder browse, read, CRLF-preserving edit, indexed search",
+    "bundled Office converter and frozen parser worker",
+    "second launch reuses existing instance",
+    "backup, clean quit, restart, retained source/catalog"
+  ],
+  "signed_release": false,
+  "result": "passed"
+}

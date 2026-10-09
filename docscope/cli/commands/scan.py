@@ -1,240 +1,95 @@
-"""Scan command implementation"""
+"""Index folders through the same services as the local reader."""
+
+import fnmatch
+from pathlib import Path
 
 import click
-from pathlib import Path
-from datetime import datetime
-from rich.console import Console
-from rich.progress import Progress, SpinnerColumn, TextColumn, BarColumn, TaskProgressColumn
-from rich.table import Table
 
-from ...scanner import DocumentScanner
-from ...storage import DocumentStore
-from ...search import SearchEngine
-from ...core.logging import get_logger
-
-console = Console()
-logger = get_logger(__name__)
+from ...rendering.formats import detect
+from ...runtime.context import RuntimeContext
 
 
-@click.command(name='scan')
-@click.argument('paths', nargs=-1, type=click.Path(exists=True))
-@click.option('--recursive', '-r', is_flag=True, default=True, help='Scan directories recursively')
-@click.option('--formats', help='Comma-separated list of formats to scan')
-@click.option('--incremental', '-i', is_flag=True, help='Only scan modified files')
-@click.option('--since', type=click.DateTime(), help='Scan files modified since date')
-@click.option('--exclude', '-e', multiple=True, help='Patterns to exclude')
-@click.option('--category', help='Default category for scanned documents')
-@click.option('--tags', help='Comma-separated tags to apply')
-@click.option('--dry-run', is_flag=True, help='Show what would be scanned without scanning')
-@click.option('--parallel', '-j', type=int, help='Number of parallel workers')
+@click.command(name="scan")
+@click.argument("paths", nargs=-1, type=click.Path(exists=True))
+@click.option("--recursive/--no-recursive", default=True)
+@click.option("--formats", help="Comma-separated format names or file extensions")
+@click.option("--incremental", "-i", is_flag=True, help="Reuse unchanged revisions")
+@click.option("--exclude", "-e", multiple=True, help="Filename patterns to exclude")
+@click.option("--category", help="Category for scanned documents")
+@click.option("--tags", help="Comma-separated tags")
+@click.option("--dry-run", is_flag=True, help="List supported files without indexing")
 @click.pass_context
-def scan_command(ctx, paths, recursive, formats, incremental, since, exclude, 
-                category, tags, dry_run, parallel):
-    """Scan documents and build index
-    
-    Scan specified paths for documents and add them to the index.
-    If no paths are provided, uses paths from configuration.
-    """
+def scan_command(ctx, paths, recursive, formats, incremental, exclude, category, tags, dry_run):
+    """Scan documents and build index for explicitly selected paths."""
     config = ctx.obj.config
-    
-    # Initialize components
-    scanner = DocumentScanner(config)
-    storage = DocumentStore(config)
-    search_engine = SearchEngine(config)
-    
-    # Determine paths to scan
-    if not paths:
-        scan_paths = []
-        for path_config in config.scanner.paths:
-            if isinstance(path_config, dict):
-                scan_paths.append(Path(path_config.get('path', '.')))
-            else:
-                scan_paths.append(Path(path_config))
-    else:
-        scan_paths = [Path(p) for p in paths]
-    
-    # Parse formats
-    format_list = None
-    if formats:
-        format_list = [f.strip() for f in formats.split(',')]
-    
-    # Parse tags
-    tag_list = []
-    if tags:
-        tag_list = [t.strip() for t in tags.split(',')]
-    
-    # Update scanner configuration
-    if parallel:
-        scanner.config.workers = parallel
-    
-    # Display scan configuration
-    console.print("\n[bold blue]Scan Configuration[/bold blue]")
-    table = Table(show_header=False, box=None)
-    table.add_column(style="cyan")
-    table.add_column()
-    
-    table.add_row("Paths:", ", ".join(str(p) for p in scan_paths))
-    table.add_row("Recursive:", "Yes" if recursive else "No")
-    if format_list:
-        table.add_row("Formats:", ", ".join(format_list))
+    chosen = list(paths) or [
+        p.get("path") if isinstance(p, dict) else p for p in config.scanner.paths
+    ]
+    if not chosen:
+        raise click.ClickException("Select at least one document folder: docscope scan PATH")
+    selected = set(formats.split(",")) if formats else None
+    click.echo("Scan Configuration")
+    if selected:
+        click.echo("Formats: " + ", ".join(sorted(selected)))
     if incremental:
-        table.add_row("Mode:", "Incremental")
-    if since:
-        table.add_row("Since:", since.strftime("%Y-%m-%d %H:%M"))
-    if exclude:
-        table.add_row("Exclude:", ", ".join(exclude))
-    if category:
-        table.add_row("Category:", category)
-    if tag_list:
-        table.add_row("Tags:", ", ".join(tag_list))
-    if parallel:
-        table.add_row("Workers:", str(parallel))
+        click.echo("Mode: Incremental")
     if dry_run:
-        table.add_row("Mode:", "[yellow]DRY RUN[/yellow]")
-    
-    console.print(table)
-    console.print()
-    
-    if dry_run:
-        # Dry run - just show what would be scanned
-        console.print("[yellow]Performing dry run...[/yellow]")
-        
-        total_files = 0
-        for path in scan_paths:
-            if path.is_file():
-                console.print(f"  Would scan: {path}")
-                total_files += 1
-            elif path.is_dir() and recursive:
-                for file_path in path.rglob("*"):
-                    if file_path.is_file():
-                        # Check if format matches
-                        if format_list:
-                            suffix = file_path.suffix.lower()
-                            if suffix not in format_list:
-                                continue
-                        
-                        # Check exclusions
-                        skip = False
-                        for pattern in exclude:
-                            if pattern in str(file_path):
-                                skip = True
-                                break
-                        
-                        if not skip:
-                            console.print(f"  Would scan: {file_path}")
-                            total_files += 1
-        
-        console.print(f"\n[green]Would scan {total_files} files[/green]")
-        return
-    
-    # Perform actual scan
-    console.print("[blue]Starting document scan...[/blue]\n")
-    
+        click.echo("DRY RUN")
+    runtime = None
     try:
-        with Progress(
-            SpinnerColumn(),
-            TextColumn("[progress.description]{task.description}"),
-            BarColumn(),
-            TaskProgressColumn(),
-            console=console,
-            transient=False
-        ) as progress:
-            # Create scan task
-            scan_task = progress.add_task("Scanning documents...", total=None)
-            
-            # Perform scan
-            if incremental and since:
-                result = scanner.incremental_scan(scan_paths, since=since)
-            else:
-                result = scanner.scan(scan_paths, recursive=recursive)
-            
-            # Update progress
-            progress.update(scan_task, completed=result.total, total=result.total)
-            
-            # Store documents
-            if result.successful > 0:
-                progress.update(scan_task, description="Storing documents...")
-                storage.store_scan_result(result)
-                
-                # Index documents
-                progress.update(scan_task, description="Indexing documents...")
-                search_engine.index_documents(result.documents)
-                
-                # Apply category and tags
-                if category or tag_list:
-                    progress.update(scan_task, description="Applying metadata...")
-                    for doc in result.documents:
-                        updates = {}
-                        if category:
-                            updates['category'] = category
-                        if tag_list:
-                            updates['tags'] = tag_list
-                        if updates:
-                            storage.update_document(doc.id, updates)
-            
-            progress.update(scan_task, description="Scan complete!")
-        
-        # Display results
-        console.print("\n[bold green]Scan Results[/bold green]")
-        
-        results_table = Table(show_header=False, box=None)
-        results_table.add_column(style="cyan")
-        results_table.add_column(style="bold")
-        
-        results_table.add_row("Total files:", str(result.total))
-        results_table.add_row("Successfully scanned:", f"[green]{result.successful}[/green]")
-        if result.skipped > 0:
-            results_table.add_row("Skipped (unchanged):", f"[yellow]{result.skipped}[/yellow]")
-        if result.failed > 0:
-            results_table.add_row("Failed:", f"[red]{result.failed}[/red]")
-        results_table.add_row("Duration:", f"{result.duration:.2f}s")
-        
-        console.print(results_table)
-        
-        # Show errors if any
-        if result.errors:
-            console.print("\n[bold red]Errors:[/bold red]")
-            for error in result.errors[:10]:  # Show first 10 errors
-                console.print(f"  • {error}")
-            if len(result.errors) > 10:
-                console.print(f"  ... and {len(result.errors) - 10} more")
-        
-        # Show format breakdown
-        if result.successful > 0:
-            format_counts = {}
-            for doc in result.documents:
-                format_counts[doc.format.value] = format_counts.get(doc.format.value, 0) + 1
-            
-            console.print("\n[bold]Documents by Format:[/bold]")
-            format_table = Table(show_header=True)
-            format_table.add_column("Format", style="cyan")
-            format_table.add_column("Count", justify="right")
-            
-            for fmt, count in sorted(format_counts.items(), key=lambda x: x[1], reverse=True):
-                format_table.add_row(fmt, str(count))
-            
-            console.print(format_table)
-        
-        # Save scan statistics
-        storage.save_scan_stats({
-            'timestamp': datetime.now(),
-            'paths': [str(p) for p in scan_paths],
-            'total': result.total,
-            'successful': result.successful,
-            'failed': result.failed,
-            'skipped': result.skipped,
-            'duration': result.duration
-        })
-        
-        return result
-        
-    except KeyboardInterrupt:
-        console.print("\n[yellow]Scan interrupted by user[/yellow]")
-        return None
-    except Exception as e:
-        logger.error(f"Scan failed: {e}")
-        console.print(f"\n[red]Scan failed: {e}[/red]")
-        if ctx.obj.get('verbose'):
-            import traceback
-            console.print(traceback.format_exc())
-        return None
+        if not dry_run:
+            runtime = RuntimeContext(config=config)
+        count, failures = 0, []
+        click.echo("Scanning documents…")
+        for chosen_path in chosen:
+            root = Path(chosen_path).expanduser().resolve()
+            folder = root if root.is_dir() else root.parent
+            source = runtime.documents.add_source(str(folder)) if runtime else None
+            paths_iter = (
+                root.rglob("*")
+                if root.is_dir() and recursive
+                else root.iterdir() if root.is_dir() else [root]
+            )
+            for path in paths_iter:
+                spec = detect(path)
+                if not path.is_file() or path.is_symlink() or not spec:
+                    continue
+                patterns = [*exclude, ".git", "node_modules", ".venv", "__pycache__", ".docscope-*"]
+                if any(
+                    fnmatch.fnmatch(part, pattern)
+                    for part in path.relative_to(folder).parts
+                    for pattern in patterns
+                ):
+                    continue
+                if (
+                    selected
+                    and spec.format.value not in selected
+                    and path.suffix.lstrip(".") not in selected
+                ):
+                    continue
+                if dry_run:
+                    click.echo("Would scan: " + str(path))
+                    count += 1
+                    continue
+                try:
+                    doc = runtime.documents.ingest(path, source)
+                    if category is not None:
+                        doc.category = category
+                    if tags is not None:
+                        doc.tags = [t.strip() for t in tags.split(",") if t.strip()]
+                    if category is not None or tags is not None:
+                        runtime.storage.store_document(doc)
+                        runtime.search.indexer.index_document(doc)
+                    if doc.metadata["index_state"] != "ready":
+                        raise RuntimeError("Search indexing failed")
+                    count += 1
+                except Exception as exc:
+                    failures.append(f"{path}: {exc}")
+        click.echo(f"Scan complete: {count} documents; {len(failures)} failed")
+        for failure in failures:
+            click.echo(failure, err=True)
+        if failures:
+            raise click.ClickException("Some documents could not be indexed; see errors above.")
+    finally:
+        if runtime:
+            runtime.close()

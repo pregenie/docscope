@@ -1,249 +1,81 @@
-# DocScope Implementation Status
+# DocScope Completion Tracker
 
-## ✅ Milestone 1: Project Foundation & Core Structure
-**Status**: COMPLETE ✅
-**Verification**: All 26 checks passed
+Updated: 2026-10-09. **Core workflow implemented and locally tested; complete cross-platform release NOT accepted.**
 
-### Completed:
-- Project directory structure
-- Python package setup (pyproject.toml, requirements)
-- Configuration system with YAML support
-- Logging infrastructure
-- Core data models (Document, ScanResult, SearchResult)
-- CLI skeleton with basic commands
-- Exception hierarchy
-- Module stubs for scanner, search, storage
-- Basic tests for config, CLI, and logging
+## Product center
 
-### Verification Results:
-```
-✅ Project Structure: 5/5 checks passed
-✅ Package Setup: 4/4 checks passed
-✅ Core Modules: 2/2 checks passed
-✅ Configuration System: 3/3 checks passed
-✅ Logging System: 2/2 checks passed
-✅ CLI Interface: 3/3 checks passed
-✅ Data Models: 3/3 checks passed
-✅ Module Imports: 3/3 checks passed
-✅ Exception Classes: 1/1 checks passed
-```
+The owner’s original purpose is **open a development docs folder, sort/search it, and read implementation documents**, mostly Markdown. The folder is the entry point. Markdown editing, PDF/Office/image/code previews, imports, and administration support that purpose. No platform or required format has been removed from the [contract](docs/contracts/PRODUCT_CONTRACT.md).
 
----
+## Verified implementation
 
-## ✅ Milestone 2: Document Scanner Module
-**Status**: COMPLETE ✅
-**Verification**: All 44 checks passed
+- Immediate folder/subfolder browsing and recursive filename search without scanning. Sort by filename/date/type; filter Markdown; refresh from disk; retain folder, query, and sort in the profile across restart.
+- Explicit content indexing with progress/errors/cancel/retry, source-scoped search, matching snippets, unchanged-file reuse, stable identity on same-filesystem rename, and optional watching. Indexing does not replace source modification dates.
+- Offline Markdown reader with tables/tasks/code/Mermaid/math/local links and images, outline, typography, themes, and full-page editing. Original-byte saves enforce revision checks, preserve Unicode BOM/line endings, retain drafts/conflicts, and keep recovery copies.
+- Preserved binary originals, local PDF page rendering, Office conversion and spreadsheet grids, image/SVG/TIFF handling, and text/code/HTML/notebook readers.
+- Authenticated local runtime, profile locks, source grants, explicit configuration, local assets, backup/restore into a new profile, and native candidate build tooling.
 
-### Completed:
-- Base Scanner class with plugin architecture
-- Format handlers for 6+ formats (Markdown, Text, JSON, YAML, Python, HTML)
-- File system traversal with configurable ignore patterns
-- Comprehensive metadata extraction (size, dates, hash, format-specific)
-- Progress reporting with callbacks
-- Incremental scanning capability
-- Multi-threaded concurrent processing
-- Extensive test coverage (test_scanner.py, test_formats.py)
+## Evidence layers
 
-### Key Features:
-- **Format Support**: Markdown, Text, JSON, YAML, Python, HTML
-- **Smart Detection**: Extension-based and content-based format detection
-- **Metadata Extraction**: Headers, links, imports, functions, classes
-- **Performance**: Concurrent processing with thread pool
-- **Incremental Updates**: Scan only modified files since timestamp
-- **Progress Tracking**: Real-time progress callbacks
-- **Ignore Patterns**: Configurable file/directory exclusion
+The initial implementation evidence was collected in a working tree based on `f305429`, including preserved prior modifications. The GitHub check-in includes the application, Apache 2.0 licensing, and owner-supplied icon; Git history identifies the checked-out source revision. Source publication does not establish installer or release acceptance. Tests use disposable folders/profiles. Exact original local outputs are recorded in [implementation evidence](docs/acceptance/IMPLEMENTATION_EVIDENCE_2026-10-09.md).
 
----
+| Layer | Current evidence | Limit |
+|---|---|---|
+| Python integration | Full suite plus format matrix; see evidence ledger for final count | Does not prove installers or visual fidelity |
+| Browser workflow | 14 Chromium tests passed; folder/sort/filter/resume, search, Markdown saves/conflicts, offline rendering, narrow dark layout, PDF/Office | Safari/Edge/Firefox and assistive-technology walk not run |
+| Format adapters | Generated fixtures cover text families, image families, PDF errors, and all ten required Office extensions | Independent visual reference corpus and large/adversarial envelope remain incomplete |
+| macOS arm64 frozen runtime | Final DMG verified, app copied out and exercised without Python/Node on PATH; browse/read/save/search/Office/second launch/backup/restart | Same development machine; ad-hoc signature; no downloaded clean-machine acceptance |
+| Windows/Linux/Intel macOS | Native build/installer scripts and manual CI workflow exist | Native jobs have not run here |
+| Quality gates | New runtime/rendering/reader files pass targeted Ruff/Black | Repository-wide mypy fails: 402 errors in 57 files (2026-10-09 open-source preparation check), including new code; pre-check-in Black reports 46 files needing formatting and full Ruff reports 1,794 findings; cleanup remains open |
+| Owner acceptance | Started; folder listing/navigation defects reported and repaired | Owner confirmation and the remaining reading walk are pending |
 
-## ✅ Milestone 3: Storage Layer & Database
-**Status**: COMPLETE ✅
-**Verification**: All 49 structural checks passed
+## Task ledger
 
-### Completed:
-- SQLAlchemy-based database schema with migrations
-- Complete CRUD operations for documents, categories, and tags
-- Storage abstraction layer with multiple backend support
-- Full transaction support with rollback capability
-- Connection pooling and session management
-- Data integrity with foreign keys and constraints
-- Comprehensive test coverage (test_storage.py, test_database.py)
+`IMPLEMENTED` describes source behavior. `LOCAL PROOF` identifies observed tests. `PARTIAL` retains required gaps. None means platform release acceptance.
 
-### Key Features:
-- **Database Support**: SQLite (default), PostgreSQL ready
-- **Models**: Document, Category, Tag with relationships
-- **Repository Pattern**: Clean separation of concerns
-- **Advanced Operations**: Duplicate detection, incremental updates
-- **Performance**: Indexes, FTS preparation, vacuum support
-- **Many-to-Many**: Document-Tag and Document-Category relationships
-- **Transactions**: ACID compliance with automatic rollback
+| ID | Deliverable | State / remaining work |
+|---|---|---|
+| DS-000 | Contracts/design/tracker | Updated to the owner’s development-docs workflow and current evidence |
+| DS-010 | Unified runtime/dependencies/assets | IMPLEMENTED; local source/frozen startup proof; startup recovery UI and type-check gate remain |
+| DS-015 | Native bundle and Office feasibility | LOCAL PROOF on macOS arm64; other targets open |
+| DS-020 | Source picker/grants/profile | IMPLEMENTED; immediate browsing and saved preferences tested; legacy-profile migration open |
+| DS-030 | Originals/identity/jobs/watcher | IMPLEMENTED; incremental/rename/error tests; large corpus, retention, and interruption qualification remain |
+| DS-040 | Markdown rendering | IMPLEMENTED; browser fixtures and visual review; full MD01–MD06 reference corpus remains |
+| DS-050 | Reader/navigation/accessibility | IMPLEMENTED outline/typography/themes/return path; dedicated find and full accessibility qualification remain |
+| DS-060 | Markdown editing/saves/recovery | IMPLEMENTED with source-byte/conflict tests; missing-original recovery, legacy encoding choice, and complete crash matrix remain |
+| DS-070 | PDF | IMPLEMENTED local pages/text/zoom; complete large/locked/scanned reference matrix and find/outline remain |
+| DS-080 | Office | IMPLEMENTED local conversion/grid; all extensions exercised; independent fidelity, full number formats/legacy formula source and native isolation remain |
+| DS-090 | Images | IMPLEMENTED previews/SVG/TIFF/animation; color-profile and complete visual reference checks remain |
+| DS-100 | Text/data/code/HTML/notebooks | IMPLEMENTED inert previews and Unicode reads; explicit alternate-encoding workflow remains |
+| DS-110 | Search/organization/export | Core folder/content search, sorting, snippets and freshness implemented; full annotation/export UI and legacy CLI reconciliation remain |
+| DS-120 | Local security/worker limits | API/grant/session tests and macOS converter sandbox; Windows/Linux isolation, request-body caps and full negative corpus remain |
+| DS-130 | Backup/recovery/upgrade | Verified backup/new-profile restore and save journals; staged restore, legacy migration and upgrade rollback remain |
+| DS-140 | Installers/signing/lifecycle | macOS development candidate and multi-platform build definitions; release signing and clean-machine target matrix remain |
+| DS-150 | Substantive fixtures/CI | Python/browser/format tests and native workflow added; full lint/type gates and native workflow execution remain |
+| DS-160 | Performance/resource qualification | OPEN: no A13 latency or memory qualification claimed |
+| DS-170 | Release docs/owner acceptance | Running/build instructions updated; owner walk and signed release remain open |
+| DS-180 | Apache 2.0 open-source preparation | License/NOTICE, prior MIT attribution, contributor/security docs, safe configuration examples, source/wheel notice verification, and supplied icon integrated into the UI and native assets; source prepared for the authorized GitHub check-in; rebuilt public installers remain pending |
 
----
+## Release acceptance ledger
 
-## ✅ Milestone 4: Search Engine Implementation
-**Status**: COMPLETE ✅  
-**Verification**: All structural checks passed (runtime requires Whoosh)
+| Groups | Current layer | Outstanding release evidence |
+|---|---|---|
+| A01–A02 | Source and local macOS frozen runtime | Clean install, downloaded signature, first-run/lifecycle on every target |
+| A03–A05 | Python and Chromium folder/Markdown tests | Full fault/recovery corpus and owner docs-folder walk |
+| A06–A09 | Source format fixtures and browser samples | Independent rendering references and all native targets |
+| A10 | Source/browser core search and sorting | Full organization/export behavior and performance |
+| A11 | Local boundary and malicious-content tests | Native Windows/Linux isolation and complete adversarial corpus |
+| A12 | Backup/restore and restart tests | Legacy migrations, transactional upgrade/rollback and uninstall |
+| A13 | NOT RUN | 30-sample timing/resource gates and 10,000-document collection |
+| A14 | Narrow/theme screenshots and maintained instructions | Keyboard/screen-reader/browser matrix and owner acceptance |
 
-### Completed:
-- Whoosh-based full-text search index
-- Advanced query parser (boolean, phrase, wildcards, regex)
-- Multi-algorithm ranking (BM25F, TF-IDF, custom scoring)
-- Search result formatting with snippets and highlights
-- Faceted search with dynamic aggregations
-- Search suggestions and autocomplete
-- Comprehensive test coverage (test_search.py)
+Required targets remain macOS arm64/x86_64, Windows 11 x64, and Ubuntu 22.04/24.04 x64, as specified in the contract. Only the local macOS 15.6.1 arm64 development environment has runtime evidence here. Docker is installed but its daemon is unavailable; it has not provided Linux qualification. Platform signing credentials/builders have not been established.
 
-### Key Features:
-- **Query Types**: Simple, Boolean, Phrase, Field-specific, Wildcard, Regex
-- **Ranking**: BM25F with custom boosting (title, recency, popularity)
-- **Indexing**: Batch indexing, async writes, incremental updates
-- **Suggestions**: Term completion, query templates, popular searches
-- **Facets**: Format, category, tags, dates with counts
-- **Performance**: Index optimization, caching, parallel processing
+## Open-source preparation
 
----
+Apache 2.0 licensing and contributor materials are in place. The source archive and wheel pass notice/asset verification; 276 Python tests pass. See [open-source preparation evidence](docs/acceptance/OPEN_SOURCE_PREPARATION_2026-10-09.md). Existing installer evidence predates this licensing update: rebuild and qualify public binaries before publishing them. The owner-provided icon is integrated; the owner controls the GitHub commit/push. The icon follow-up produced `dist/icon-candidate/DocScope.app`: its bundled icon matches the supplied artwork export, the ad-hoc signature and CLI startup pass, and two Chromium layout/rendering checks pass with the new header icon. Windows/Linux native icon presentation remains unverified.
 
-## ✅ Milestone 5: REST API Server
-**Status**: COMPLETE ✅
-**Verification**: All checks passed
+## Next release work
 
-### Completed:
-- [x] FastAPI application setup
-- [x] Core endpoints (search, documents, categories, tags)
-- [x] Request validation with Pydantic models
-- [x] Response formatting with schemas
-- [x] Error handling middleware
-- [x] CORS and security headers
-- [x] WebSocket support for real-time updates
-- [x] API documentation (auto-generated)
-- [x] Comprehensive API tests
+Preserve the core folder→sort/search→read interaction while closing the remaining source quality, recovery, and native isolation work. Then build and qualify exact signed candidates on all targets, retain hashes/screenshots/test outputs, and run the owner’s actual documentation-folder walkthrough. Do not infer completion from an installer file or passing test count.
 
----
-
-## ✅ Milestone 6: CLI Implementation
-**Status**: COMPLETE ✅
-**Verification**: All checks passed
-
-### Completed:
-- [x] Complete all CLI commands (scan, search, list, get, delete, categories, tags, stats, config, serve, export, watch)
-- [x] Command arguments and options
-- [x] Output formatting (table, json, yaml)
-- [x] Progress bars with Rich library
-- [x] Interactive mode with questionary
-- [x] Shell completion support
-- [x] Comprehensive CLI tests
-
----
-
-## ✅ Milestone 7: Web UI
-**Status**: COMPLETE ✅
-**Verification**: All checks passed
-
-### Completed:
-- [x] Single Page Application with vanilla JavaScript
-- [x] Search interface with filters and facets
-- [x] Document viewer with syntax highlighting (highlight.js)
-- [x] Category and tag browser
-- [x] Real-time search with debouncing
-- [x] Responsive design with CSS Grid/Flexbox
-- [x] WebSocket integration for live updates
-- [x] Theme switcher (light/dark mode)
-- [x] Export functionality
-
----
-
-## ✅ Milestone 8: Plugin System
-**Status**: COMPLETE ✅
-**Verification**: All checks passed
-
-### Completed:
-- [x] Plugin base classes and interfaces (Plugin, ScannerPlugin, ProcessorPlugin, NotificationPlugin)
-- [x] Plugin discovery and loading system
-- [x] Plugin lifecycle management (initialize, shutdown)
-- [x] Plugin configuration with schema validation
-- [x] Hook system for extending functionality
-- [x] Built-in plugins (PDF scanner, Markdown processor, Slack notifier)
-- [x] Singleton plugin manager
-- [x] Comprehensive plugin testing framework
-
----
-
-## ✅ Milestone 9: Advanced Features
-**Status**: COMPLETE ✅
-**Verification**: All checks passed
-
-### Completed:
-- [x] Multi-format export system (JSON, YAML, Markdown, HTML, PDF, CSV)
-- [x] File system watcher with auto-indexing
-- [x] Performance monitoring with metrics collection
-- [x] Health checking system with extensible checks
-- [x] Event-driven architecture for file changes
-- [x] Comprehensive test coverage
-
----
-
-## ✅ Milestone 10: Production Readiness
-**Status**: COMPLETE ✅
-**Verification**: All checks passed
-
-### Completed:
-- [x] Multi-stage Dockerfile with security best practices
-- [x] Complete docker-compose.yml with all services
-- [x] Full Kubernetes manifests (deployments, services, ingress, etc.)
-- [x] Production configuration and environment files
-- [x] Nginx reverse proxy with SSL and performance tuning
-- [x] Deployment and backup automation scripts
-- [x] Security hardening (non-root user, RBAC, security headers)
-- [x] Health checks and monitoring configuration
-- [x] Data persistence with volumes and PVCs
-
----
-
-## Summary
-
-- **Completed**: 10/10 milestones ✅
-- **In Progress**: 0/10 milestones
-- **Pending**: 0/10 milestones
-- **Overall Progress**: 100% 🎉
-
-## Project Complete! 🎉
-
-### DocScope is now production-ready with:
-
-1. **Core Functionality**
-   - Multi-format document scanning
-   - Full-text search with Whoosh
-   - SQLAlchemy-based storage
-   - REST API with FastAPI
-   - CLI interface with Rich
-   - Web UI with real-time updates
-
-2. **Advanced Features**
-   - Extensible plugin system
-   - Multi-format export
-   - File watching with auto-indexing
-   - Performance monitoring
-   - Health checks
-
-3. **Production Infrastructure**
-   - Docker containerization
-   - Kubernetes deployment
-   - High availability configuration
-   - Security hardening
-   - Automated backups
-
-### Deployment Instructions:
-
-1. **Docker Compose (Development/Testing)**
-   ```bash
-   docker-compose up -d
-   ```
-
-2. **Kubernetes (Production)**
-   ```bash
-   ./scripts/deploy.sh
-   ```
-
-3. **Access DocScope**
-   - API: http://localhost:8000
-   - Web UI: http://localhost:8080
-   - Documentation: http://localhost:8000/docs
+The previous “100% production-ready” tracker remains [archived unchanged](docs/history/MILESTONE_STATUS_2026-10-09_LEGACY.md). `AGENTS.md` remains unchanged.

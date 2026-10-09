@@ -1,0 +1,80 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.13, pytest-9.1.1, pluggy-1.6.0
+rootdir: <checkout>
+configfile: pyproject.toml
+testpaths: tests
+plugins: platformdirs-4.12.4, mock-3.16.0, cov-7.1.0, asyncio-1.4.0, anyio-4.15.1
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collected 276 items
+
+tests/test_api.py .................                                      [  6%]
+tests/test_cli.py ..................................                     [ 18%]
+tests/test_cli_basic.py ............                                     [ 22%]
+tests/test_config.py ......                                              [ 25%]
+tests/test_database.py ...............                                   [ 30%]
+tests/test_features.py ...................................               [ 43%]
+tests/test_formats.py ..........                                         [ 46%]
+tests/test_logging.py ........                                           [ 49%]
+tests/test_plugins.py .................................                  [ 61%]
+tests/test_rendering_matrix.py ................................          [ 73%]
+tests/test_runtime.py ................                                   [ 78%]
+tests/test_scanner.py .................                                  [ 85%]
+tests/test_search.py .....................                               [ 92%]
+tests/test_storage.py ..................                                 [ 99%]
+tests/test_web.py ..                                                     [100%]
+
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  <checkout>/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+docscope/api/models.py:39
+  <checkout>/docscope/api/models.py:39: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class DocumentCreate(BaseModel):
+
+docscope/api/models.py:73
+  <checkout>/docscope/api/models.py:73: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class SearchRequest(BaseModel):
+
+docscope/api/models.py:97
+  <checkout>/docscope/api/models.py:97: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class ScanRequest(BaseModel):
+
+docscope/api/models.py:138
+  <checkout>/docscope/api/models.py:138: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class DocumentResponse(BaseModel):
+
+docscope/api/models.py:170
+  <checkout>/docscope/api/models.py:170: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class SearchResultItem(BaseModel):
+
+docscope/api/models.py:213
+  <checkout>/docscope/api/models.py:213: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class CategoryResponse(BaseModel):
+
+docscope/api/models.py:229
+  <checkout>/docscope/api/models.py:229: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class TagResponse(BaseModel):
+
+docscope/api/models.py:256
+  <checkout>/docscope/api/models.py:256: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class HealthResponse(BaseModel):
+
+docscope/api/models.py:275
+  <checkout>/docscope/api/models.py:275: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class ErrorResponse(BaseModel):
+
+tests/test_plugins.py:27
+  <checkout>/tests/test_plugins.py:27: PytestCollectionWarning: cannot collect test class 'TestPlugin' because it has a __init__ constructor (from: tests/test_plugins.py)
+    class TestPlugin(Plugin):
+
+tests/test_api.py::test_validation_and_errors
+  <checkout>/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:59: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    response = await handler(conn, exc)  # type: ignore[arg-type]
+
+tests/test_features.py::TestPerformanceMonitor::test_get_system_metrics
+  <checkout>/docscope/features/monitor.py:121: DeprecationWarning: connections() is deprecated and will be removed; use net_connections() instead
+    connections = len(self.process.connections())
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+====================== 276 passed, 13 warnings in 27.60s =======================

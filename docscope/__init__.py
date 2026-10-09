@@ -1,8 +1,8 @@
 """DocScope - Universal Documentation Browser & Search System"""
 
 __version__ = "1.0.0"
-__author__ = "DocScope Team"
-__email__ = "team@docscope.io"
+__author__ = "DocScope contributors"
+__license__ = "Apache-2.0"
 
 from .core.config import Config
 from .core.logging import setup_logging

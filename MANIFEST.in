@@ -1,0 +1,13 @@
+include LICENSE NOTICE THIRD_PARTY_NOTICES.md
+recursive-include LICENSES *.txt
+include AGENTS.md CONTRIBUTING.md SECURITY.md INSTALLATION.md MILESTONE_STATUS.md
+include GIT_INSTRUCTIONS.md IMPLEMENTATION_PLAN.md
+include package.json package-lock.json requirements*.txt requirements.lock
+recursive-include scripts *.py *.mjs
+recursive-include packaging *
+recursive-exclude packaging *.pyc
+recursive-include docscope/web/src *.js
+recursive-include docscope/web/static *
+recursive-include tests *.py *.mjs
+include playwright.config.mjs
+recursive-include docs *.md

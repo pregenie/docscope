@@ -1,5 +1,7 @@
 """Slack Notifier Plugin for DocScope"""
 
+import time
+
 import json
 from typing import Dict, Any, List
 import logging
@@ -28,8 +30,8 @@ class SlackNotifierPlugin(NotificationPlugin):
             version="1.0.0",
             author="DocScope Team",
             description="Send notifications to Slack channels",
-            website="https://github.com/docscope/slack-notifier",
-            license="MIT",
+            website="https://github.com/pregenie/docscope",
+            license="Apache-2.0",
             capabilities=[PluginCapability.NOTIFICATION],
             hooks=[
                 PluginHook.AFTER_SCAN,

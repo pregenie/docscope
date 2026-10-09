@@ -1,157 +1,21 @@
-# DocScope - Universal Documentation Browser & Search System
+# DocScope Project Guidance
 
-## Project Overview
-DocScope is a standalone, enterprise-ready documentation browser and search system designed to provide scalable, performant documentation management across multiple formats and sources.
+## Product and completion authority
 
-## Project Structure
-```
-docscope/
-├── docscope/          # Core Python package
-│   ├── scanner.py     # Multi-threaded document scanner
-│   ├── search.py      # Full-text search engine
-│   ├── storage.py     # Storage abstraction layer
-│   ├── server.py      # FastAPI REST API server
-│   └── plugins.py     # Plugin system architecture
-├── web/              # Web UI components
-├── cli/              # Command-line interface
-├── tests/            # Test suite
-├── docs/             # Documentation
-└── .docscope.yaml    # Configuration file
-```
+DocScope centers on opening the owner’s development docs folder, sorting/searching it, and reading implementation documents. It is being completed as a locally installable application for macOS, Windows and Linux. Markdown is the primary format and requires readable rendering plus safe source editing/saving. PDF/images are read-only; the initial release also reads Office, code and the exact formats in the contract.
 
-## Key Technologies
-- **Backend**: Python 3.10+, FastAPI
-- **Search**: Whoosh/Elasticsearch/SQLite FTS
-- **Database**: SQLite/PostgreSQL/MongoDB
-- **Frontend**: Web UI with real-time WebSocket updates
-- **Formats**: Markdown, PDF, Office docs, Notebooks, Code files
+Read [AGENTS.md](AGENTS.md) for repository conventions. Current scope comes from the [product contract](docs/contracts/PRODUCT_CONTRACT.md) and [format contract](docs/contracts/FILE_FORMAT_CONTRACT.md). Use the [implementation plan](IMPLEMENTATION_PLAN.md) and [completion tracker](MILESTONE_STATUS.md); do not infer completion from the archived milestone report.
 
-## Development Commands
+## Implementation ownership
 
-### Setup
-```bash
-# Install dependencies (use pip3 if pip points to Python 2)
-pip install -r requirements.txt
-# or
-pip3 install -r requirements.txt
+Preserve the existing Python/FastAPI architecture and plain JavaScript frontend. The current desktop runtime/source owner is `docscope/runtime/`, with adapters in `rendering/` and shared browser rendering in `web/src/renderers.js`. Other source owners are `docscope/core/`, `scanner/`, `storage/`, `search/`, `api/`, `cli/`, `plugins/`, `features/` and `web/static/`. Check actual imports before changing flat modules that share names with subpackages.
 
-# Install with extras (use pip3 if needed)
-pip install -e ".[ai,ocr,enterprise]"
-# or
-pip3 install -e ".[ai,ocr,enterprise]"
-```
+Follow the [runtime design](docs/design/INSTALLATION_AND_RUNTIME.md) and [document/reader design](docs/design/DOCUMENT_PIPELINE_AND_READER.md). New paths/APIs in those documents are proposals until implemented. Preserve concurrent edits, original files, annotations, drafts and existing records during migrations.
 
-### Running
-```bash
-# Initialize project (use python3 if python points to Python 2)
-python -m docscope.cli init --name "My Docs"
-# or
-python3 -m docscope.cli init --name "My Docs"
+## Verification
 
-# Scan documentation
-python -m docscope.cli scan ./docs --recursive --formats md,pdf,html
-# or
-python3 -m docscope.cli scan ./docs --recursive --formats md,pdf,html
+Use [INSTALLATION.md](INSTALLATION.md) for current developer commands. Test with disposable profiles and synthetic files. The [acceptance plan](docs/acceptance/RELEASE_ACCEPTANCE.md) distinguishes source tests, runtime, installed artifacts, visual/file correctness and owner acceptance.
 
-# Start server
-python -m docscope.cli serve --port 8080 --host 0.0.0.0
-# or
-python3 -m docscope.cli serve --port 8080 --host 0.0.0.0
+No blanket production-readiness, encryption, enterprise authentication, regulatory-compliance, throughput or format-support claims are established by the existing source. Record measured proof in the tracker. PDF/image editing, cloud/AI features and enterprise deployment are outside the initial completion scope.
 
-# Run tests
-pytest tests/
-
-# Linting
-ruff check .
-mypy docscope/
-```
-
-### Docker
-```bash
-# Build image
-docker build -t docscope .
-
-# Run container
-docker-compose up -d
-```
-
-## Core Components
-
-### Scanner Engine
-- Multi-threaded document scanning
-- Support for 20+ document formats
-- Incremental updates for modified files
-- Format detection and metadata extraction
-
-### Search Engine
-- Full-text search with advanced queries
-- Boolean, phrase, wildcard, regex support
-- TF-IDF/BM25 ranking algorithms
-- Real-time search suggestions
-
-### Storage Layer
-- Abstracted backend (SQLite, PostgreSQL, MongoDB)
-- Document versioning
-- Efficient caching with Redis
-- Content deduplication
-
-### API Server
-- RESTful API with FastAPI
-- WebSocket for real-time updates
-- OpenAPI documentation
-- Rate limiting and CORS support
-
-### Plugin System
-- Custom format parsers
-- Content processors
-- AI enrichment plugins
-- Third-party integrations
-
-## Configuration
-Main configuration in `.docscope.yaml`:
-- Scanner paths and ignore patterns
-- Search engine settings
-- Storage backend configuration
-- Server settings (host, port, auth)
-- AI features toggle
-- Plugin management
-
-## Key Features
-- **10x faster search** than file-based systems
-- **Real-time indexing** with file watching
-- **AI-powered features** for intelligent categorization
-- **Multi-format support** including PDF, Office, notebooks
-- **Enterprise features**: Auth, permissions, audit trails
-- **Extensible** via plugin system
-
-## Performance Targets
-- Indexing: 1000 docs/second
-- Search latency: <100ms (95th percentile)
-- Memory: <500MB base footprint
-- Concurrent users: 1000+
-
-## Security
-- Authentication: JWT, OAuth 2.0, SAML
-- Encryption: AES-256 at rest, TLS 1.3 in transit
-- Compliance: GDPR, HIPAA ready
-- Audit logging for all access
-
-## Testing Strategy
-- Unit tests for core components
-- Integration tests for API endpoints
-- Performance benchmarks
-- Security testing
-- Plugin compatibility tests
-
-## Development Phases
-1. **Foundation**: Core scanner, search, storage, API
-2. **Enhanced Features**: Plugins, advanced search, WebSocket
-3. **Intelligence Layer**: AI features, smart categorization
-4. **Enterprise Ready**: Auth, permissions, high availability
-
-## Contributing
-- Follow existing code patterns and conventions
-- Use type hints and docstrings
-- Write tests for new features
-- Update documentation
-- Run linting before commits
+The earlier guidance is [archived](docs/history/CLAUDE_2026-10-09_LEGACY.md) as historical context, not governing product specifications.

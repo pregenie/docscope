@@ -1,342 +1,99 @@
-"""Documents API router"""
+"""Catalog operations backed by immutable originals and explicit source grants."""
 
-from typing import List, Optional
-from datetime import datetime
-import uuid
+from fastapi import APIRouter, File, Query, Request, UploadFile
+from pydantic import BaseModel, Field
 
-from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File
-from fastapi.responses import FileResponse
+from ...runtime.files import DocumentError
+from ..dependencies import get_runtime
 
-from ..models import (
-    DocumentCreate, DocumentUpdate, DocumentResponse,
-    DocumentListResponse, ErrorResponse
-)
-from ..dependencies import get_storage, rate_limiter, Pagination, verify_token
-from ...storage import DocumentStore
-from ...core.models import Document, DocumentFormat, DocumentStatus
-from ...core.logging import get_logger
-
-logger = get_logger(__name__)
-
-router = APIRouter(
-    prefix="/documents",
-    tags=["Documents"],
-    responses={404: {"model": ErrorResponse}}
-)
+router = APIRouter(prefix="/documents", tags=["Documents"])
 
 
-@router.get("", response_model=DocumentListResponse)
-async def list_documents(
-    format: Optional[str] = None,
-    category: Optional[str] = None,
-    tags: Optional[List[str]] = None,
-    status: Optional[str] = None,
-    pagination: Pagination = Depends(),
-    storage: DocumentStore = Depends(get_storage),
-    _: None = Depends(rate_limiter)
+def response(doc):
+    value = doc.to_dict()
+    return value
+
+
+@router.get("")
+def list_documents(
+    request: Request,
+    page: int = Query(1, ge=1),
+    page_size: int = Query(50, ge=1, le=200),
+    format: str | None = None,
+    category: str | None = None,
 ):
-    """List documents with optional filters"""
-    try:
-        documents = storage.list_documents(
-            limit=pagination.limit,
-            offset=pagination.offset,
-            format=format,
-            status=status,
-            category=category,
-            tags=tags
-        )
-        
-        total = storage.count_documents(
-            format=format,
-            status=status,
-            category=category
-        )
-        
-        pages = (total + pagination.page_size - 1) // pagination.page_size
-        
-        return DocumentListResponse(
-            items=[_document_to_response(doc) for doc in documents],
-            total=total,
-            page=pagination.page,
-            page_size=pagination.page_size,
-            pages=pages
-        )
-    except Exception as e:
-        logger.error(f"Failed to list documents: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to retrieve documents"
-        )
+    runtime = get_runtime(request)
+    filters = {"format": format, "category": category}
+    documents = runtime.storage.list_documents(
+        limit=page_size, offset=(page - 1) * page_size, **filters
+    )
+    total = runtime.storage.count_documents(**filters)
+    return {
+        "items": [response(doc) for doc in documents],
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+        "pages": (total + page_size - 1) // page_size,
+    }
 
 
-@router.get("/{document_id}", response_model=DocumentResponse)
-async def get_document(
-    document_id: str,
-    storage: DocumentStore = Depends(get_storage),
-    _: None = Depends(rate_limiter)
-):
-    """Get a specific document by ID"""
-    document = storage.get_document(document_id)
-    
-    if not document:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Document {document_id} not found"
-        )
-    
-    return _document_to_response(document)
+@router.post("/upload", status_code=201)
+async def upload_document(request: Request, file: UploadFile = File(...)):
+    from pathlib import Path
+
+    from ...rendering.formats import detect
+
+    spec = detect(Path(file.filename or ""))
+    if spec is None:
+        raise DocumentError("unsupported", "This file extension is not supported.", 415)
+    data = await file.read(spec.max_bytes + 1)
+    if len(data) > spec.max_bytes:
+        raise DocumentError("too_large", "This file exceeds the supported size limit.", 413)
+    from starlette.concurrency import run_in_threadpool
+
+    document = await run_in_threadpool(
+        get_runtime(request).documents.import_bytes, file.filename, data
+    )
+    return response(document)
 
 
-@router.post("", response_model=DocumentResponse, status_code=status.HTTP_201_CREATED)
-async def create_document(
-    document: DocumentCreate,
-    storage: DocumentStore = Depends(get_storage),
-    user_id: Optional[str] = Depends(verify_token),
-    _: None = Depends(rate_limiter)
-):
-    """Create a new document"""
-    try:
-        # Create document model
-        doc = Document(
-            id=str(uuid.uuid4()),
-            path=document.path,
-            title=document.title,
-            content=document.content,
-            format=DocumentFormat(document.format),
-            size=len(document.content.encode()),
-            content_hash=str(hash(document.content)),
-            created_at=datetime.now(),
-            modified_at=datetime.now(),
-            category=document.category,
-            tags=document.tags,
-            metadata=document.metadata,
-            status=DocumentStatus.PENDING
-        )
-        
-        # Store document
-        doc_id = storage.store_document(doc)
-        
-        # Retrieve and return
-        stored_doc = storage.get_document(doc_id)
-        
-        logger.info(f"Created document {doc_id} by user {user_id}")
-        
-        return _document_to_response(stored_doc)
-        
-    except Exception as e:
-        logger.error(f"Failed to create document: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to create document"
-        )
+@router.get("/{document_id}")
+def get_document(document_id: str, request: Request):
+    doc = get_runtime(request).storage.get_document(document_id)
+    if doc is None:
+        raise DocumentError("missing_document", "This document is not in the library.", 404)
+    return response(doc)
 
 
-@router.put("/{document_id}", response_model=DocumentResponse)
-async def update_document(
-    document_id: str,
-    update: DocumentUpdate,
-    storage: DocumentStore = Depends(get_storage),
-    user_id: Optional[str] = Depends(verify_token),
-    _: None = Depends(rate_limiter)
-):
-    """Update an existing document"""
-    # Check if document exists
-    existing = storage.get_document(document_id)
-    if not existing:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Document {document_id} not found"
-        )
-    
-    try:
-        # Prepare updates
-        updates = {}
-        if update.title is not None:
-            updates["title"] = update.title
-        if update.content is not None:
-            updates["content"] = update.content
-            updates["size"] = len(update.content.encode())
-            updates["content_hash"] = str(hash(update.content))
-        if update.tags is not None:
-            updates["tags"] = update.tags
-        if update.category is not None:
-            updates["category"] = update.category
-        if update.metadata is not None:
-            updates["metadata"] = update.metadata
-        
-        updates["modified_at"] = datetime.now()
-        
-        # Update document
-        success = storage.update_document(document_id, updates)
-        
-        if not success:
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail="Failed to update document"
-            )
-        
-        # Retrieve and return updated document
-        updated_doc = storage.get_document(document_id)
-        
-        logger.info(f"Updated document {document_id} by user {user_id}")
-        
-        return _document_to_response(updated_doc)
-        
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error(f"Failed to update document {document_id}: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to update document"
-        )
+class AnnotationBody(BaseModel):
+    category: str | None = Field(None, max_length=100)
+    tags: list[str] = Field(default_factory=list, max_length=100)
 
 
-@router.delete("/{document_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_document(
-    document_id: str,
-    storage: DocumentStore = Depends(get_storage),
-    user_id: Optional[str] = Depends(verify_token),
-    _: None = Depends(rate_limiter)
-):
-    """Delete a document"""
-    success = storage.delete_document(document_id)
-    
-    if not success:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Document {document_id} not found"
-        )
-    
-    logger.info(f"Deleted document {document_id} by user {user_id}")
+@router.patch("/{document_id}")
+def annotate(document_id: str, body: AnnotationBody, request: Request):
+    runtime = get_runtime(request)
+    with runtime.lock:
+        doc, _ = runtime.documents.resolve(document_id)
+        doc.category, doc.tags = body.category, body.tags
+        runtime.storage.store_document(doc)
+        runtime.search.indexer.index_document(doc)
+    return response(doc)
 
 
-@router.post("/upload", response_model=DocumentResponse, status_code=status.HTTP_201_CREATED)
-async def upload_document(
-    file: UploadFile = File(...),
-    category: Optional[str] = None,
-    tags: Optional[List[str]] = None,
-    storage: DocumentStore = Depends(get_storage),
-    user_id: Optional[str] = Depends(verify_token),
-    _: None = Depends(rate_limiter)
-):
-    """Upload a document file"""
-    try:
-        # Check file extension
-        import os
-        _, ext = os.path.splitext(file.filename)
-        
-        # Read file content
-        content = await file.read()
-        content_str = content.decode('utf-8', errors='ignore')
-        
-        # Determine format from extension
-        format_map = {
-            '.md': DocumentFormat.MARKDOWN,
-            '.txt': DocumentFormat.TEXT,
-            '.json': DocumentFormat.JSON,
-            '.yaml': DocumentFormat.YAML,
-            '.yml': DocumentFormat.YAML,
-            '.py': DocumentFormat.CODE,
-            '.js': DocumentFormat.CODE,
-            '.html': DocumentFormat.HTML,
-            '.htm': DocumentFormat.HTML,
-        }
-        
-        doc_format = format_map.get(ext.lower(), DocumentFormat.UNKNOWN)
-        
-        # Create document
-        doc = Document(
-            id=str(uuid.uuid4()),
-            path=f"/uploads/{file.filename}",
-            title=file.filename,
-            content=content_str,
-            format=doc_format,
-            size=len(content),
-            content_hash=str(hash(content_str)),
-            created_at=datetime.now(),
-            modified_at=datetime.now(),
-            category=category,
-            tags=tags or [],
-            metadata={"uploaded": True, "original_name": file.filename},
-            status=DocumentStatus.PENDING
-        )
-        
-        # Store document
-        doc_id = storage.store_document(doc)
-        
-        # Retrieve and return
-        stored_doc = storage.get_document(doc_id)
-        
-        logger.info(f"Uploaded document {doc_id} by user {user_id}")
-        
-        return _document_to_response(stored_doc)
-        
-    except Exception as e:
-        logger.error(f"Failed to upload document: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to upload document"
-        )
+@router.delete("/{document_id}", status_code=204)
+def remove_document(document_id: str, request: Request):
+    runtime = get_runtime(request)
+    with runtime.lock:
+        if not runtime.storage.get_document(document_id):
+            raise DocumentError("missing_document", "This document is not in the library.", 404)
+        runtime.search.delete_document(document_id)
+        runtime.storage.delete_document(document_id)
 
 
 @router.get("/{document_id}/download")
-async def download_document(
-    document_id: str,
-    storage: DocumentStore = Depends(get_storage),
-    _: None = Depends(rate_limiter)
-):
-    """Download a document as a file"""
-    document = storage.get_document(document_id)
-    
-    if not document:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Document {document_id} not found"
-        )
-    
-    # Create temporary file
-    import tempfile
-    import os
-    
-    # Determine file extension
-    ext_map = {
-        DocumentFormat.MARKDOWN: '.md',
-        DocumentFormat.TEXT: '.txt',
-        DocumentFormat.JSON: '.json',
-        DocumentFormat.YAML: '.yaml',
-        DocumentFormat.CODE: '.txt',
-        DocumentFormat.HTML: '.html',
-    }
-    
-    ext = ext_map.get(document.format, '.txt')
-    
-    with tempfile.NamedTemporaryFile(mode='w', suffix=ext, delete=False) as f:
-        f.write(document.content)
-        temp_path = f.name
-    
-    return FileResponse(
-        path=temp_path,
-        filename=f"{document.title}{ext}",
-        media_type="application/octet-stream"
-    )
+def download_document(document_id: str, request: Request):
+    from .reader import byte_response
 
-
-def _document_to_response(doc: Document) -> DocumentResponse:
-    """Convert Document model to API response"""
-    return DocumentResponse(
-        id=doc.id,
-        path=doc.path,
-        title=doc.title,
-        content=doc.content,
-        format=doc.format,
-        size=doc.size,
-        content_hash=doc.content_hash,
-        created_at=doc.created_at,
-        modified_at=doc.modified_at,
-        indexed_at=doc.indexed_at,
-        category=doc.category,
-        tags=doc.tags,
-        metadata=doc.metadata,
-        status=doc.status
-    )
+    _, path, data = get_runtime(request).documents.read(document_id)
+    return byte_response(data, path.name, request, download=True)

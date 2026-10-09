@@ -104,6 +104,8 @@ celerybeat.pid
 
 # Environments
 .env
+.env.*
+!.env*.example
 .venv
 env/
 venv/
@@ -192,6 +194,7 @@ config/production.yaml
 .env.production.local
 
 # Kubernetes secrets (never commit actual secrets)
+kubernetes/secrets.yaml
 kubernetes/secrets-prod.yaml
 kubernetes/secrets-actual.yaml
 
@@ -205,7 +208,6 @@ kubernetes/secrets-actual.yaml
 certs/
 
 # Docker
-.dockerignore
 docker-compose.override.yml
 
 # Temporary files
@@ -260,3 +262,9 @@ verify_*.log
 # Generated files
 *.generated.py
 *.auto.py
+# Local build inputs and browser test artifacts
+.build/
+test-results/
+playwright-report/
+docscope/web/static/vendor/
+docscope/web/static/licenses/

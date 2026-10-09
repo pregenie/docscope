@@ -1,360 +1,259 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DocScope - Universal Documentation Browser</title>
-    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
-    <link rel="stylesheet" href="/static/css/style.css">
-    <link rel="stylesheet" href="/static/css/themes/light.css" id="theme-stylesheet">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-</head>
-<body>
-    <!-- Header -->
-    <header class="header">
-        <div class="header-container">
-            <div class="logo">
-                <svg width="32" height="32" viewBox="0 0 32 32" fill="currentColor">
-                    <path d="M8 4h16a2 2 0 012 2v20a2 2 0 01-2 2H8a2 2 0 01-2-2V6a2 2 0 012-2zm2 4v2h12V8H10zm0 4v2h12v-2H10zm0 4v2h8v-2H10z"/>
-                </svg>
-                <span>DocScope</span>
-            </div>
-            
-            <div class="header-actions">
-                <button class="btn-icon" id="theme-toggle" title="Toggle theme">
-                    <svg class="icon-sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                        <circle cx="12" cy="12" r="5"/>
-                        <line x1="12" y1="1" x2="12" y2="3"/>
-                        <line x1="12" y1="21" x2="12" y2="23"/>
-                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
-                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
-                        <line x1="1" y1="12" x2="3" y2="12"/>
-                        <line x1="21" y1="12" x2="23" y2="12"/>
-                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
-                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
-                    </svg>
-                    <svg class="icon-moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="display: none;">
-                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
-                    </svg>
-                </button>
-                <button class="btn-icon" id="settings-btn" title="Settings">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M12 15a3 3 0 100-6 3 3 0 000 6z"/>
-                        <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/>
-                    </svg>
-                </button>
-            </div>
-        </div>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>DocScope</title>
+    <link rel="icon" type="image/x-icon" href="/static/favicon.ico" />
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="32x32"
+      href="/static/favicon-32.png"
+    />
+    <link
+      rel="apple-touch-icon"
+      sizes="180x180"
+      href="/static/apple-touch-icon.png"
+    />
+    <link rel="stylesheet" href="/static/vendor/app.css" />
+    <link rel="stylesheet" href="/static/css/style.css" />
+  </head>
+  <body>
+    <header class="app-header">
+      <a class="brand" href="/" id="home">
+        <img src="/static/docscope-icon.png" width="36" height="36" alt="" />
+        <span>DocScope</span></a
+      ><span class="local-label">Your documents, on your machine</span>
+      <div class="header-actions">
+        <button id="theme-toggle" title="Switch color theme">Theme</button
+        ><button id="settings-btn">Sources & settings</button>
+      </div>
     </header>
-    
-    <!-- Main Content -->
-    <main class="main">
-        <!-- Single Page App - Search with Statistics -->
-        <div id="search-page" class="page active">
-            <!-- Statistics Cards -->
-            <div class="stats-grid">
-                <div class="stat-card" id="card-scanned">
-                    <h3>Scanned</h3>
-                    <div class="stat-value" id="stat-scanned">0</div>
-                </div>
-                <div class="stat-card">
-                    <h3>Documents</h3>
-                    <div class="stat-value" id="stat-total-docs">0</div>
-                </div>
-                <div class="stat-card">
-                    <h3>Categories</h3>
-                    <div class="stat-value" id="stat-categories">0</div>
-                </div>
-                <div class="stat-card">
-                    <h3>Tags</h3>
-                    <div class="stat-value" id="stat-tags">0</div>
-                </div>
-                <div class="stat-card">
-                    <h3>Index Size</h3>
-                    <div class="stat-value" id="stat-index-size">0 MB</div>
-                </div>
-            </div>
-            
-            <div class="search-hero">
-                <h1>Search Documentation</h1>
-                <p>Find what you're looking for across all your documentation</p>
-                
-                <div class="search-box">
-                    <input type="text" 
-                           id="search-input" 
-                           class="search-input" 
-                           placeholder="Search for documentation..."
-                           autocomplete="off">
-                    <button id="search-btn" class="search-btn" title="Search">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                            <circle cx="11" cy="11" r="8"/>
-                            <path d="m21 21-4.35-4.35"/>
-                        </svg>
-                    </button>
-                    <button id="scan-quick-btn" class="btn-icon" title="Scan for documents">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                            <path d="M3 9h18v10a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
-                            <path d="M3 9V5a2 2 0 012-2h14a2 2 0 012 2v4"/>
-                            <line x1="12" y1="3" x2="12" y2="9"/>
-                        </svg>
-                    </button>
-                </div>
-                
-                <div class="search-filters">
-                    <select id="filter-format" class="filter-select">
-                        <option value="">All Formats</option>
-                        <option value="markdown">Markdown</option>
-                        <option value="text">Text</option>
-                        <option value="pdf">PDF</option>
-                        <option value="json">JSON</option>
-                        <option value="yaml">YAML</option>
-                        <option value="html">HTML</option>
-                    </select>
-                    
-                    <select id="filter-category" class="filter-select">
-                        <option value="">All Categories</option>
-                    </select>
-                    
-                    <select id="filter-sort" class="filter-select">
-                        <option value="score">Relevance</option>
-                        <option value="date">Date Modified</option>
-                        <option value="title">Title</option>
-                        <option value="size">Size</option>
-                    </select>
-                </div>
-            </div>
-            
-            <div class="search-results" id="search-results">
-                <!-- Results will be inserted here -->
-            </div>
+    <main id="main" tabindex="-1">
+      <section id="library" aria-label="Document library">
+        <div class="library-heading">
+          <div>
+            <p class="eyebrow">YOUR DEVELOPMENT DOCS</p>
+            <h1>Open your docs. Find your next step.</h1>
+            <p class="muted">
+              Browse implementation plans, designs, contracts, and trackers in
+              your folders.
+            </p>
+          </div>
+          <div class="actions">
+            <button id="add-source" class="primary">Open folder…</button
+            ><button id="import-btn">Import files</button
+            ><input type="file" id="import-files" multiple hidden />
+          </div>
         </div>
+        <details class="index-details">
+          <summary>Index details</summary>
+          <div class="stats-grid" aria-label="Library statistics">
+            <div><span id="stat-total-docs">0</span> documents</div>
+            <div><span id="stat-scanned">0</span> processed</div>
+            <div><span id="stat-categories">0</span> categories</div>
+            <div><span id="stat-tags">0</span> tags</div>
+          </div>
+        </details>
+        <section id="folder-browser" aria-label="Folder browser">
+          <div class="folder-controls">
+            <label for="folder-source">Folder</label
+            ><select id="folder-source">
+              <option value="">All indexed documents</option></select
+            ><button id="refresh-folder">Refresh files</button
+            ><button id="index-folder" hidden>Index folder for search</button
+            ><label for="search-mode" class="sr-only">Search scope</label
+            ><select id="search-mode">
+              <option value="content">Contents in selected folder</option>
+              <option value="filename">Filenames (no index needed)</option>
+            </select>
+          </div>
+          <nav id="folder-breadcrumbs" aria-label="Folder location"></nav>
+        </section>
+        <form id="search-form" class="search-bar">
+          <label class="sr-only" for="search-input">Search documents</label
+          ><input
+            id="search-input"
+            type="search"
+            placeholder="Search titles, content, or tags…"
+            autocomplete="off"
+          /><button class="primary">Search</button
+          ><label class="sr-only" for="filter-format">File format</label
+          ><select id="filter-format">
+            <option value="">All formats</option>
+            <option value="markdown">Markdown</option>
+            <option value="pdf">PDF</option>
+            <option value="office">Office</option>
+            <option value="image">Images</option>
+            <option value="code">Code</option>
+            <option value="text">Text & data</option>
+            <option value="html">HTML</option>
+            <option value="notebook">Notebooks</option></select
+          ><label class="sr-only" for="filter-sort">Sort documents</label
+          ><select id="filter-sort">
+            <option value="-modified_at">Recently modified</option>
+            <option value="modified_at">Oldest modified</option>
+            <option value="filename">Filename A–Z</option>
+            <option value="-filename">Filename Z–A</option>
+            <option value="format">File type</option>
+            <option value="relevance">Relevance</option>
+          </select>
+        </form>
+        <p class="muted small search-help">
+          Filenames are searchable immediately, including subfolders. Choose
+          “Index folder for search” to search document contents; repeat after
+          files change, or enable watching in settings.
+        </p>
+        <div id="jobs" aria-live="polite"></div>
+        <div id="library-status" class="muted" aria-live="polite"></div>
+        <div class="document-table-container">
+          <table class="document-table">
+            <thead>
+              <tr>
+                <th>Document</th>
+                <th>Format</th>
+                <th>Location</th>
+                <th>Modified</th>
+              </tr>
+            </thead>
+            <tbody id="document-list"></tbody>
+          </table>
+        </div>
+        <div id="empty-state" hidden class="empty-state">
+          <h2>Open your development docs folder</h2>
+          <p>
+            Choose a folder to browse and read documents immediately. Index it
+            to search its contents.
+          </p>
+        </div>
+        <nav id="pagination" aria-label="Library pages"></nav>
+      </section>
+      <section id="reader" hidden aria-label="Document reader">
+        <div class="reader-header">
+          <div class="reader-heading">
+            <button id="back-library">← Library</button>
+            <div>
+              <h1 id="document-title"></h1>
+              <p id="document-path" class="muted"></p>
+            </div>
+          </div>
+          <div class="actions">
+            <button id="refresh-document">Refresh</button
+            ><button id="edit-btn" class="primary" hidden>Edit Markdown</button
+            ><button id="download-btn">Download original</button
+            ><button id="reader-settings">Reading options</button>
+          </div>
+        </div>
+        <div id="document-warnings" role="status"></div>
+        <div id="edit-toolbar" hidden class="toolbar">
+          <button id="save-btn" class="primary">Save</button
+          ><button id="save-as-btn">Save As…</button
+          ><button id="cancel-edit">Close editor</button
+          ><button id="discard-edit">Discard draft…</button
+          ><span id="save-state" role="status">Saved</span>
+        </div>
+        <div id="format-toolbar" class="toolbar" hidden></div>
+        <div id="reader-workspace">
+          <div id="editor-pane" hidden>
+            <label for="markdown-editor">Markdown source</label
+            ><textarea
+              id="markdown-editor"
+              spellcheck="false"
+              aria-label="Markdown source"
+            ></textarea>
+          </div>
+          <aside id="outline" aria-label="Document outline"></aside>
+          <article id="document-content" class="prose" tabindex="0"></article>
+        </div>
+      </section>
     </main>
-    
-    <!-- Document Viewer Modal -->
-    <div id="doc-viewer" class="modal">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2 id="doc-title"></h2>
-                <button class="btn-icon modal-close">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                        <line x1="18" y1="6" x2="6" y2="18"/>
-                        <line x1="6" y1="6" x2="18" y2="18"/>
-                    </svg>
-                </button>
-            </div>
-            <div class="modal-body">
-                <div id="doc-content"></div>
-            </div>
-            <div class="modal-footer">
-                <button class="btn btn-secondary" id="doc-export">Export</button>
-                <button class="btn btn-secondary" id="doc-edit">Edit</button>
-            </div>
+    <div id="toast" role="status" hidden></div>
+    <dialog id="folder-dialog">
+      <form method="dialog">
+        <div class="dialog-heading">
+          <h2>Open your docs folder</h2>
+          <button aria-label="Close folder selection">×</button>
         </div>
-    </div>
-    
-    <!-- Settings Modal -->
-    <div id="settings-modal" class="modal">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2>Settings</h2>
-                <button class="btn-icon modal-close">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                        <line x1="18" y1="6" x2="6" y2="18"/>
-                        <line x1="6" y1="6" x2="18" y2="18"/>
-                    </svg>
-                </button>
-            </div>
-            <div class="modal-body">
-                <!-- Document Origin Section -->
-                <div class="settings-section">
-                    <h3>Document Origin</h3>
-                    <div class="setting-item">
-                        <label for="setting-directory">Primary Directory</label>
-                        <div class="directory-selector">
-                            <input type="text" id="setting-directory" readonly placeholder="No directory selected">
-                            <button class="btn btn-primary" id="setting-select-origin-btn">Select Directory</button>
-                        </div>
-                        <div class="quick-select-container">
-                            <p>Quick select:</p>
-                            <button class="quick-select" data-path="~/Documents">Documents</button>
-                            <button class="quick-select" data-path="~/Desktop">Desktop</button>
-                            <button class="quick-select" data-path="~/Downloads">Downloads</button>
-                        </div>
-                    </div>
-                    
-                    <div class="setting-item">
-                        <label>Additional Directories</label>
-                        <div id="additional-directories-list"></div>
-                        <button class="btn btn-secondary" id="add-directory-btn">Add Directory</button>
-                    </div>
-                </div>
-                
-                <!-- Appearance Section -->
-                <div class="settings-section">
-                    <h3>Appearance</h3>
-                    <div class="setting-item">
-                        <label for="setting-theme">Theme</label>
-                        <select id="setting-theme">
-                            <option value="light">Light</option>
-                            <option value="dark">Dark</option>
-                            <option value="auto">Auto</option>
-                        </select>
-                    </div>
-                </div>
-                
-                <!-- Search Section -->
-                <div class="settings-section">
-                    <h3>Search</h3>
-                    <div class="setting-item">
-                        <label for="setting-results">Results per page</label>
-                        <input type="number" id="setting-results" min="10" max="100" step="10" value="20">
-                    </div>
-                    <div class="setting-item">
-                        <label>
-                            <input type="checkbox" id="setting-fuzzy">
-                            Enable fuzzy search
-                        </label>
-                    </div>
-                </div>
-                
-                <!-- Organization Section -->
-                <div class="settings-section">
-                    <h3>Organization</h3>
-                    <div class="setting-item">
-                        <button class="btn btn-secondary" id="manage-categories-btn">Manage Categories</button>
-                        <button class="btn btn-secondary" id="manage-tags-btn">Manage Tags</button>
-                    </div>
-                </div>
-                
-                <!-- Scanning Section -->
-                <div class="settings-section">
-                    <h3>Scanning</h3>
-                    <div class="setting-item">
-                        <label>
-                            <input type="checkbox" id="setting-autoscan">
-                            Auto-scan on startup
-                        </label>
-                    </div>
-                    <div class="setting-item">
-                        <label>
-                            <input type="checkbox" id="setting-watch">
-                            Watch directories for changes
-                        </label>
-                    </div>
-                </div>
-                
-                <!-- Advanced Section -->
-                <div class="settings-section">
-                    <h3>Advanced</h3>
-                    <div class="setting-item">
-                        <label for="setting-api">API Endpoint</label>
-                        <input type="text" id="setting-api" value="/api/v1">
-                    </div>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button class="btn btn-primary" id="settings-save">Save Settings</button>
-            </div>
+      </form>
+      <p>
+        Choose your development documentation folder. Browse and read
+        immediately; index its contents when you are ready to search.
+      </p>
+      <form id="source-form">
+        <label for="source-path">Folder path</label>
+        <div class="actions">
+          <input
+            id="source-path"
+            required
+            placeholder="/path/to/documents or C:\Documents"
+          /><button type="button" id="browse-folder">Browse…</button
+          ><button class="primary">Add folder</button>
         </div>
-    </div>
-    
-    <!-- Scan Dialog -->
-    <div id="scan-dialog" class="modal">
-        <div class="modal-content modal-sm">
-            <div class="modal-header">
-                <h2>Scan Documents</h2>
-                <button class="btn-icon modal-close">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                        <line x1="18" y1="6" x2="6" y2="18"/>
-                        <line x1="6" y1="6" x2="18" y2="18"/>
-                    </svg>
-                </button>
-            </div>
-            <div class="modal-body">
-                <div class="form-group">
-                    <label for="scan-directory">Directory to scan</label>
-                    <div class="input-group">
-                        <input type="text" id="scan-directory" placeholder="Select directory...">
-                        <button class="btn btn-secondary" id="scan-browse-btn">Browse</button>
-                    </div>
-                </div>
-                
-                <div class="form-group">
-                    <label>File types to scan</label>
-                    <div class="checkbox-group">
-                        <label><input type="checkbox" name="scan-format" value="md" checked> Markdown</label>
-                        <label><input type="checkbox" name="scan-format" value="txt" checked> Text</label>
-                        <label><input type="checkbox" name="scan-format" value="pdf" checked> PDF</label>
-                        <label><input type="checkbox" name="scan-format" value="html" checked> HTML</label>
-                        <label><input type="checkbox" name="scan-format" value="json"> JSON</label>
-                        <label><input type="checkbox" name="scan-format" value="yaml"> YAML</label>
-                    </div>
-                </div>
-                
-                <div class="form-group">
-                    <label>
-                        <input type="checkbox" id="scan-recursive" checked>
-                        Scan subdirectories
-                    </label>
-                </div>
-                
-                <div id="scan-progress" style="display: none;">
-                    <div class="progress">
-                        <div id="scan-progress-fill" class="progress-fill"></div>
-                    </div>
-                    <p id="scan-progress-text">Scanning...</p>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button class="btn btn-secondary" id="scan-cancel-btn">Cancel</button>
-                <button class="btn btn-primary" id="scan-start-btn">Start Scan</button>
-            </div>
+      </form>
+      <p id="folder-status" role="status"></p>
+    </dialog>
+    <dialog id="settings-dialog">
+      <form method="dialog">
+        <div class="dialog-heading">
+          <h2>Sources & settings</h2>
+          <button aria-label="Close settings">×</button>
         </div>
-    </div>
-    
-    <!-- Directory Picker Modal -->
-    <div id="directory-picker" class="modal" style="z-index: 2000;">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2>Select Directory</h2>
-                <button class="btn-icon modal-close">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                        <line x1="18" y1="6" x2="6" y2="18"/>
-                        <line x1="6" y1="6" x2="18" y2="18"/>
-                    </svg>
-                </button>
-            </div>
-            <div class="modal-body">
-                <div class="directory-picker-path">
-                    <div id="directory-breadcrumb"></div>
-                </div>
-                <div class="directory-picker-list" id="directory-list">
-                    <!-- Directory items will be inserted here -->
-                </div>
-            </div>
-            <div class="modal-footer">
-                <span id="selected-path-display"></span>
-                <div>
-                    <button class="btn btn-secondary" id="directory-cancel">Cancel</button>
-                    <button class="btn btn-primary" id="directory-select">Select This Folder</button>
-                </div>
-            </div>
+      </form>
+      <p class="muted">
+        Only folders you add are available to DocScope. Scanning is always an
+        explicit action.
+      </p>
+      <button id="settings-add-folder">Open another folder…</button>
+      <div id="source-list"></div>
+      <div class="settings-actions">
+        <button id="backup-btn">Create profile backup</button
+        ><button id="diagnostics-btn">Download diagnostics</button
+        ><button id="quit-btn">Quit DocScope</button>
+      </div>
+      <p class="muted small">
+        Backups include the catalog, imported files, and drafts. Referenced
+        originals remain in their source folders.
+      </p>
+      <p id="settings-status" role="status"></p>
+    </dialog>
+    <dialog id="reading-dialog">
+      <form method="dialog">
+        <div class="dialog-heading">
+          <h2>Reading options</h2>
+          <button aria-label="Close reading options">×</button>
         </div>
-    </div>
-    
-    <!-- Toast Container -->
-    <div id="toast-container"></div>
-    
-    <!-- Scripts -->
-    <script src="/static/js/config.js"></script>
-    <script src="/static/js/utils.js"></script>
-    <script src="/static/js/api.js"></script>
-    <script src="/static/js/components.js"></script>
-    <script src="/static/js/directory-picker.js"></script>
-    <script src="/static/js/dialogs.js"></script>
-    <script src="/static/js/pages.js"></script>
-    <script src="/static/js/app.js"></script>
-</body>
+        <label
+          >Text size
+          <input
+            id="text-size"
+            type="range"
+            min="14"
+            max="24"
+            value="17" /></label
+        ><label
+          >Line width
+          <select id="line-width">
+            <option value="78ch">Comfortable</option>
+            <option value="100ch">Wide</option>
+            <option value="100%">Full width</option>
+          </select></label
+        ><label
+          ><input type="checkbox" id="wrap-code" /> Wrap long code lines</label
+        >
+      </form>
+    </dialog>
+    <dialog id="message-dialog">
+      <form method="dialog">
+        <h2 id="message-title">Notice</h2>
+        <p id="message-text"></p>
+        <div id="message-extra"></div>
+        <div class="actions">
+          <button value="cancel">Cancel</button
+          ><button value="ok" class="primary" id="message-ok">Continue</button>
+        </div>
+      </form>
+    </dialog>
+    <script type="module" src="/static/vendor/app.js"></script>
+  </body>
 </html>

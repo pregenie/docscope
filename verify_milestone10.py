@@ -178,7 +178,7 @@ def verify_kubernetes_manifests():
     
     # Check secrets
     checks.append(check_file_exists(
-        "kubernetes/secrets.yaml",
+        "kubernetes/secrets.example.yaml",
         "Secrets manifest"
     ))
     
@@ -238,7 +238,7 @@ def verify_production_config():
         "DOCSCOPE_ENABLE_RATE_LIMIT"
     ]
     checks.append(check_file_content(
-        ".env.production",
+        ".env.production.example",
         env_items,
         "Production environment file"
     ))

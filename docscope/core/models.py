@@ -2,13 +2,14 @@
 
 from dataclasses import dataclass, field
 from datetime import datetime
-from pathlib import Path
-from typing import Any, Dict, List, Optional
 from enum import Enum
+from pathlib import Path
+from typing import Any
 
 
 class DocumentFormat(str, Enum):
     """Document format types"""
+
     MARKDOWN = "markdown"
     TEXT = "text"
     HTML = "html"
@@ -18,11 +19,13 @@ class DocumentFormat(str, Enum):
     CODE = "code"
     NOTEBOOK = "notebook"
     OFFICE = "office"
+    IMAGE = "image"
     UNKNOWN = "unknown"
 
 
 class DocumentStatus(str, Enum):
     """Document status"""
+
     PENDING = "pending"
     INDEXED = "indexed"
     FAILED = "failed"
@@ -33,6 +36,7 @@ class DocumentStatus(str, Enum):
 @dataclass
 class Document:
     """Document model"""
+
     id: str
     path: str
     title: str
@@ -42,19 +46,19 @@ class Document:
     content_hash: str
     created_at: datetime
     modified_at: datetime
-    indexed_at: Optional[datetime] = None
-    category: Optional[str] = None
-    tags: List[str] = field(default_factory=list)
-    metadata: Dict[str, Any] = field(default_factory=dict)
+    indexed_at: datetime | None = None
+    category: str | None = None
+    tags: list[str] = field(default_factory=list)
+    metadata: dict[str, Any] = field(default_factory=dict)
     status: DocumentStatus = DocumentStatus.PENDING
-    error: Optional[str] = None
-    
+    error: str | None = None
+
     @property
     def relative_path(self) -> str:
         """Get relative path from root"""
         return str(Path(self.path).relative_to(Path.cwd()))
-    
-    def to_dict(self) -> Dict[str, Any]:
+
+    def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary"""
         return {
             "id": self.id,
@@ -78,14 +82,15 @@ class Document:
 @dataclass
 class ScanResult:
     """Results from document scanning"""
+
     total: int = 0
     successful: int = 0
     failed: int = 0
     skipped: int = 0
-    documents: List[Document] = field(default_factory=list)
-    errors: List[Dict[str, str]] = field(default_factory=list)
+    documents: list[Document] = field(default_factory=list)
+    errors: list[dict[str, str]] = field(default_factory=list)
     duration: float = 0.0
-    
+
     def add_document(self, doc: Document):
         """Add a document to results"""
         self.documents.append(doc)
@@ -94,14 +99,14 @@ class ScanResult:
             self.successful += 1
         elif doc.status == DocumentStatus.FAILED:
             self.failed += 1
-    
+
     def add_error(self, path: str, error: str):
         """Add an error to results"""
         self.errors.append({"path": path, "error": error})
         self.failed += 1
         self.total += 1
-    
-    def to_dict(self) -> Dict[str, Any]:
+
+    def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary"""
         return {
             "total": self.total,
@@ -117,18 +122,20 @@ class ScanResult:
 @dataclass
 class SearchResult:
     """Search result item"""
+
     document_id: str
     title: str
     path: str
     score: float
     snippet: str
     format: DocumentFormat
-    category: Optional[str] = None
-    tags: List[str] = field(default_factory=list)
-    metadata: Dict[str, Any] = field(default_factory=dict)
-    highlights: List[str] = field(default_factory=list)
-    
-    def to_dict(self) -> Dict[str, Any]:
+    category: str | None = None
+    tags: list[str] = field(default_factory=list)
+    metadata: dict[str, Any] = field(default_factory=dict)
+    highlights: list[str] = field(default_factory=list)
+    modified_at: datetime | None = None
+
+    def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary"""
         return {
             "document_id": self.document_id,
@@ -147,14 +154,15 @@ class SearchResult:
 @dataclass
 class SearchResults:
     """Collection of search results"""
+
     query: str
-    results: List[SearchResult]
+    results: list[SearchResult]
     total: int
-    facets: Dict[str, Dict[str, int]] = field(default_factory=dict)
-    suggestions: List[str] = field(default_factory=list)
+    facets: dict[str, dict[str, int]] = field(default_factory=dict)
+    suggestions: list[str] = field(default_factory=list)
     duration: float = 0.0
-    
-    def to_dict(self) -> Dict[str, Any]:
+
+    def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary"""
         return {
             "query": self.query,
@@ -169,14 +177,15 @@ class SearchResults:
 @dataclass
 class Category:
     """Document category"""
+
     id: str
     name: str
-    parent_id: Optional[str] = None
-    color: Optional[str] = None
-    icon: Optional[str] = None
+    parent_id: str | None = None
+    color: str | None = None
+    icon: str | None = None
     document_count: int = 0
-    
-    def to_dict(self) -> Dict[str, Any]:
+
+    def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary"""
         return {
             "id": self.id,
@@ -191,12 +200,13 @@ class Category:
 @dataclass
 class Tag:
     """Document tag"""
+
     id: str
     name: str
-    color: Optional[str] = None
+    color: str | None = None
     document_count: int = 0
-    
-    def to_dict(self) -> Dict[str, Any]:
+
+    def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary"""
         return {
             "id": self.id,

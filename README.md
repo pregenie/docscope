@@ -1,267 +1,52 @@
-# DocScope - Universal Documentation Browser & Search System
+# DocScope
 
-[![Python Version](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/downloads/)
-[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![Docker](https://img.shields.io/badge/docker-ready-blue)](https://www.docker.com/)
-[![Kubernetes](https://img.shields.io/badge/kubernetes-ready-blue)](https://kubernetes.io/)
+DocScope opens your **development documentation folder** so you can sort, search, and read the plans, contracts, designs, trackers, and implementation notes created during your work. Markdown is the primary reading experience. Files stay in their original folders.
 
-## 📚 Overview
+## Everyday workflow
 
-DocScope is a powerful, enterprise-ready documentation management system that provides intelligent document scanning, indexing, and search capabilities. It supports multiple document formats, offers a RESTful API, CLI interface, and web UI, making it the perfect solution for organizations looking to centralize and search through their documentation efficiently.
+1. Launch DocScope and choose **Open folder…**. Browse files and subfolders immediately.
+2. Sort by filename, modification date, or file type. Select **Markdown** to focus on implementation documents.
+3. Search **Filenames** immediately. Choose **Index folder for search** to search document contents, including subfolders. Reindex after external changes, or enable watching in **Sources & settings**.
+4. Open a result in the reader, follow local links and images, and return to the same folder and filters. Folder preferences survive restart.
+5. Use **Edit Markdown** when needed. Save updates the original with conflict checks; drafts preserve unsaved work. PDF, Office, images, and code remain read-only.
 
-### ✨ Key Features
+The reader renders Markdown tables, task lists, highlighted code, Mermaid diagrams, math, and outlines with local assets. PDF pages, Office page previews and spreadsheet grids, images, HTML, notebooks, and code support the documentation workflow.
 
-- **Multi-Format Support**: Scan and index Markdown, HTML, JSON, YAML, Python, and more
-- **Full-Text Search**: Advanced search with Whoosh integration, faceting, and suggestions
-- **RESTful API**: Complete API with FastAPI, WebSocket support, and auto-documentation
-- **CLI Interface**: Rich terminal UI with comprehensive commands
-- **Web Interface**: Modern SPA with real-time updates and responsive design
-- **Plugin System**: Extensible architecture with hooks and custom plugins
-- **Production Ready**: Docker, Kubernetes, monitoring, and security best practices
-- **Export Capabilities**: Export documents in JSON, YAML, Markdown, HTML, PDF, and CSV
-- **File Watching**: Auto-index documents on file system changes
-- **Performance Monitoring**: Built-in metrics and health checks
+## Install from source
 
-## 🚀 Quick Start - Two Simple Steps!
-
-### Step 1: Install
+Use Python 3.12, Node 22 or newer, and Git. Installation downloads dependencies and the converter; reading and search run locally afterward.
 
 ```bash
-# Clone the repository
 git clone https://github.com/pregenie/docscope.git
 cd docscope
-
-# Install dependencies
-pip3 install -r requirements.txt
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-dev.txt
+npm ci
+npm run build
+python scripts/fetch-office.py
+python -m docscope
 ```
 
-### Step 2: Run (That's it!)
+`fetch-office.py` verifies and extracts the pinned local converter without installing it system-wide. Build tools are development requirements; the desktop bundle contains its Python runtime and reader/converter assets. See [installation](INSTALLATION.md) for Windows commands and packaging.
+
+## Current delivery status
+
+The source application and a macOS Apple Silicon development bundle have been exercised locally. **The complete cross-platform release is not yet qualified.** Windows/Linux native installation, release signing, upgrade/migration recovery, remaining quality gates, and the owner walkthrough remain open. See the [completion tracker](MILESTONE_STATUS.md) for evidence and limitations; a working local bundle is not a signed public release.
+
+## Contributor commands
 
 ```bash
-# Just run this command - your browser opens automatically!
-python3 -m docscope
+python -m pytest
+npm run test:e2e
 ```
 
-**Done!** 🎯 Your browser opens, you select a directory, and DocScope scans everything automatically. No configuration files, no complex setup!
+Browser tests require `npx playwright install chromium` and the bundled converter. Tests use disposable profiles and fixtures. Application code is in `docscope/`; runtime/source ownership is in `runtime/`, adapters in `rendering/`, and canonical reader UI in `web/static/js/app.js` with shared renderers in `web/src/renderers.js`. Generated offline assets are built into `web/static/vendor/`.
 
----
+Read [AGENTS.md](AGENTS.md), the [product contract](docs/contracts/PRODUCT_CONTRACT.md), [format contract](docs/contracts/FILE_FORMAT_CONTRACT.md), [detailed designs](docs/README.md), and [acceptance plan](docs/acceptance/RELEASE_ACCEPTANCE.md). Historical enterprise/deployment claims are preserved under [docs/history](docs/history/README.md), outside the current desktop completion evidence.
 
-## 📦 Alternative Installation Methods
+## License
 
-### Docker Installation (Production)
+[Apache License 2.0](LICENSE). Retain [NOTICE](NOTICE) and the earlier [MIT attribution](LICENSES/MIT-legacy.txt). Dependencies and LibreOffice retain their own terms; see [third-party notices](THIRD_PARTY_NOTICES.md). DocScope is an independent project, not an Apache Software Foundation project.
 
-```bash
-# Clone the repository
-git clone https://github.com/pregenie/docscope.git
-cd docscope
-
-# Run the intelligent installer for Docker
-chmod +x install.sh
-./install.sh
-```
-
-The installer automatically detects available ports to avoid conflicts.
-
-### Manual Setup (Advanced Users)
-
-```bash
-# Install dependencies
-pip3 install -r requirements.txt
-
-# Initialize a project manually
-python3 -m docscope init --name "My Docs"
-
-# Scan documents from command line
-python3 -m docscope scan /path/to/docs --recursive
-
-# Start server with custom options
-python3 -m docscope serve --port 8080
-```
-
-## 📖 Documentation
-
-### CLI Usage
-
-```bash
-# Scan documents
-docscope scan /path/to/documents --recursive --format markdown
-
-# Search documents
-docscope search "query" --limit 10 --format json
-
-# List all documents
-docscope list --category technical --format table
-
-# Export documents
-docscope export --format pdf --output export.pdf
-
-# Start file watcher
-docscope watch /path/to/documents --auto-index
-
-# View statistics
-docscope stats
-```
-
-### API Usage
-
-```python
-import requests
-
-# Search documents
-response = requests.get("http://localhost:8000/api/search", 
-    params={"q": "docker", "limit": 10})
-results = response.json()
-
-# Get document by ID
-response = requests.get("http://localhost:8000/api/documents/123")
-document = response.json()
-
-# Create a new document
-response = requests.post("http://localhost:8000/api/documents",
-    json={"title": "New Doc", "content": "..."})
-```
-
-## 🎮 Service Management
-
-After installation, DocScope provides convenient management scripts:
-
-```bash
-# Start all services
-./start-docscope.sh
-
-# Stop all services  
-./stop-docscope.sh
-
-# Check service status
-./status-docscope.sh
-
-# View logs
-docker-compose logs -f
-
-# View specific service logs
-docker-compose logs -f docscope
-docker-compose logs -f postgres
-```
-
-### Dynamic Port Access
-
-Your DocScope instance runs on automatically detected ports:
-
-```bash
-# Check your configured ports
-cat .env.docker
-
-# Example output shows your specific ports:
-# DOCSCOPE_API_PORT=8000
-# DOCSCOPE_UI_PORT=8080  
-# DOCSCOPE_POSTGRES_PORT=5433  # Changed due to conflict
-```
-
-**Access your instance:**
-- **Web UI**: `http://localhost:{YOUR_UI_PORT}`
-- **API**: `http://localhost:{YOUR_API_PORT}`
-- **API Docs**: `http://localhost:{YOUR_API_PORT}/docs`
-
-### Port Conflict Resolution
-
-If the installer detects port conflicts, it will:
-1. 🔍 **Scan** for the next available port
-2. ⚙️ **Configure** Docker Compose automatically  
-3. 📋 **Display** which services caused conflicts
-4. ✅ **Start** with guaranteed available ports
-
-## 🏗️ Architecture
-
-```
-DocScope/
-├── docscope/              # Main application package
-│   ├── core/              # Core models and configuration
-│   ├── scanner/           # Document scanning module
-│   ├── storage/           # Database and storage layer
-│   ├── search/            # Search engine integration
-│   ├── api/               # REST API implementation
-│   ├── cli/               # CLI commands
-│   ├── ui/                # Web interface
-│   ├── plugins/           # Plugin system
-│   └── features/          # Advanced features
-├── tests/                 # Test suite
-├── kubernetes/            # K8s manifests
-└── scripts/               # Deployment scripts
-```
-
-## 🐳 Docker Deployment
-
-### Intelligent Installation (Recommended)
-
-The intelligent installer handles all port conflicts automatically:
-
-```bash
-# One-command installation with port detection
-./install.sh
-
-# This creates:
-# ✅ .env.docker - Environment with detected ports
-# ✅ docker-compose.override.yml - Port mappings
-# ✅ Management scripts (start/stop/status)
-```
-
-### Manual Docker Build
-
-```bash
-# Build custom image
-docker build -t docscope:latest .
-
-# Run with custom configuration
-docker run -d \
-  -p 8000:8000 \
-  -v $(pwd)/data:/data \
-  docscope:latest
-```
-
-### Production Deployment
-
-```bash
-# Production deployment with Docker Compose
-docker-compose -f docker-compose.yml -f docker-compose.prod.yml up -d
-
-# Or use Kubernetes
-kubectl apply -f kubernetes/
-```
-
-### Troubleshooting Port Conflicts
-
-If you encounter port conflicts:
-
-1. **Use the installer**: `./install.sh` (recommended)
-2. **Manual override**: Edit `docker-compose.override.yml`
-3. **Check what's using ports**:
-   ```bash
-   # On macOS/Linux
-   lsof -i :8000
-   
-   # On Windows
-   netstat -ano | findstr :8000
-   ```
-
-### Environment Variables
-
-The installer creates `.env.docker` with discovered ports:
-
-```bash
-# View your configuration
-cat .env.docker
-
-# Key variables:
-DOCSCOPE_API_PORT=8000      # API server port
-DOCSCOPE_UI_PORT=8080       # Web UI port
-DOCSCOPE_POSTGRES_PORT=5432 # Database port
-DOCSCOPE_REDIS_PORT=6379    # Cache port
-```
-
-## 📝 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
----
-
-**DocScope** - *Making documentation discoverable*
+Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md), [security reporting](SECURITY.md), and the [GitHub preparation guide](GIT_INSTRUCTIONS.md). The owner-provided icon is integrated into the reader, browser tab, and native package assets; see [icon files and regeneration](packaging/icons/README.md).

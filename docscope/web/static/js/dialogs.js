@@ -63,12 +63,7 @@ class SettingsDialog {
             // Show confirmation
             this.showToast(`Origin set to: ${selectedPath}`, 'success');
             
-            // Close settings and automatically start scanning
-            this.close();
-            
-            // Start scanning immediately with progress notification
-            this.showToast('Starting document scan...', 'info');
-            scanDialog.startScan(selectedPath);
+            // Don't automatically start scanning - let user choose when to scan
         }, currentPath);
     }
     
@@ -88,11 +83,6 @@ class SettingsDialog {
                 localStorage.setItem('docscope-settings', JSON.stringify(settings));
                 
                 this.showToast(`Origin set to: ${data.path}`, 'success');
-                
-                // Close settings and automatically start scanning
-                this.close();
-                this.showToast('Starting document scan...', 'info');
-                scanDialog.startScan(data.path);
             } else {
                 this.showToast('Directory does not exist or is not accessible', 'error');
             }

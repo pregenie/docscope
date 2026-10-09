@@ -1,0 +1,25 @@
+
+> docscope-ui@1.0.0 test:e2e
+> playwright test
+
+
+Running 14 tests using 1 worker
+
+(node:19520) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 tests/e2e/reader.spec.mjs:39:1 › browse without scanning, follow subfolders, and search names (614ms)
+  ✓   2 tests/e2e/reader.spec.mjs:58:1 › Markdown layout, tables, diagrams, math, and local images render offline (734ms)
+  ✓   3 tests/e2e/reader.spec.mjs:91:1 › Markdown edit saves real bytes and detects an external conflict (784ms)
+  ✓   4 tests/e2e/reader.spec.mjs:125:1 › untrusted Markdown cannot execute or request an external image (331ms)
+  ✓   5 tests/e2e/reader.spec.mjs:138:1 › folder content search includes nested documents (6.7s)
+  ✓   6 tests/e2e/reader.spec.mjs:150:1 › images, CSV, code, notebooks, and spreadsheets are readable (1.5s)
+  ✓   7 tests/e2e/reader.spec.mjs:173:1 › PDF pages render in the local reader (571ms)
+  ✓   8 tests/e2e/reader.spec.mjs:178:1 › narrow layout and dark theme remain usable (683ms)
+  ✓   9 tests/e2e/reader.spec.mjs:216:1 › Office documents, slides, and spreadsheet page layouts use local PDF renditions (3.3s)
+  ✓  10 tests/e2e/reader.spec.mjs:241:1 › sort development docs, filter Markdown, and resume the same folder (831ms)
+  ✓  11 tests/e2e/reader.spec.mjs:278:1 › Folder menu returns from a subfolder to its root before indexing (370ms)
+  ✓  12 tests/e2e/reader.spec.mjs:301:1 › missing preference API cannot hide the folder list during an update (522ms)
+  ✓  13 tests/e2e/reader.spec.mjs:325:3 › adding a folder immediately lists it without scanning (legacy preferences: false) (368ms)
+  ✓  14 tests/e2e/reader.spec.mjs:325:3 › adding a folder immediately lists it without scanning (legacy preferences: true) (369ms)
+
+  14 passed (19.1s)

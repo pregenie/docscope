@@ -1,0 +1,14 @@
+DocScope
+Copyright (c) 2024 DocScope Team
+Copyright (c) 2026 DocScope contributors
+
+DocScope is distributed under the Apache License, Version 2.0.
+
+Earlier DocScope source was distributed under the MIT License. Its original
+copyright and permission notice is retained in LICENSES/MIT-legacy.txt.
+
+Third-party libraries, fonts, and the bundled LibreOffice runtime retain their
+own licenses and attribution notices. See THIRD_PARTY_NOTICES.md and the notices
+included with each distribution.
+
+The application icon was supplied by the DocScope project owner.

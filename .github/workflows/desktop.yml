@@ -1,0 +1,52 @@
+name: Desktop candidate builds
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            arch: arm64
+          - os: macos-15-intel
+            arch: x86_64
+          - os: windows-2022
+            arch: AMD64
+          - os: ubuntu-22.04
+            arch: x86_64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Verify native architecture
+        run: python -c "import platform; assert platform.machine().lower() == '${{ matrix.arch }}'.lower(), platform.machine()"
+      - name: Install runtime and build dependencies
+        run: python -m pip install -r requirements.lock -r requirements-dev.txt
+      - run: npm ci
+      - run: npm run build
+      - run: python scripts/fetch-office.py
+      - name: Linux converter dependencies
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libxinerama1 libxrender1 libxrandr2 libglu1-mesa libcups2 libdbus-1-3 libsm6 libice6 libfontconfig1
+      - run: python -m pytest
+      - run: python scripts/build-desktop.py
+      - run: python scripts/verify-bundle.py
+      - run: python scripts/package-desktop.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DocScope-${{ matrix.os }}-${{ matrix.arch }}-candidate
+          path: |
+            dist/*.dmg
+            dist/*-setup.exe
+            dist/*.tar.gz
+            dist/*.json
+            .build/bundle-verification.json

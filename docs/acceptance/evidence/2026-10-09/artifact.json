@@ -1,0 +1,8 @@
+{
+  "artifact": "DocScope-1.0.0-macOS-arm64-development.dmg",
+  "sha256": "bbbd8387822f1256faecc7ed544754f233d01f7bbed8dd175c23e249602cdcbc",
+  "bytes": 450662912,
+  "platform": "darwin",
+  "architecture": "arm64",
+  "signed_release": false
+}

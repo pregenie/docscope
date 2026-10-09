@@ -1,18 +1,16 @@
 """API dependencies for dependency injection"""
 
-from typing import Generator, Optional
-from functools import lru_cache
-from dataclasses import dataclass
+from collections.abc import Generator
 
-from fastapi import Depends, HTTPException, status, Query
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from fastapi import HTTPException, Request, status
+from fastapi.security import HTTPBearer
 
+from ..core.config import Config
+from ..core.logging import get_logger
+from ..scanner import DocumentScanner
+from ..search import SearchEngine
 from ..storage import DocumentStore
 from ..storage.database import DatabaseManager
-from ..search import SearchEngine
-from ..scanner import DocumentScanner
-from ..core.config import Config, StorageConfig, ScannerConfig
-from ..core.logging import get_logger
 from .config import api_config
 
 logger = get_logger(__name__)
@@ -22,132 +20,83 @@ logger = get_logger(__name__)
 security = HTTPBearer(auto_error=False)
 
 
-async def init_dependencies():
-    """Initialize dependencies on startup"""
-    try:
-        # Initialize storage
-        storage = get_storage()
-        if hasattr(storage, 'initialize'):
-            storage.initialize()
-        
-        # Initialize search engine (already initialized in constructor)
-        search = get_search_engine()
-        
-        logger.info("Dependencies initialized successfully")
-    except Exception as e:
-        logger.error(f"Failed to initialize dependencies: {e}")
-        raise
+def get_runtime(request):
+    """Return the application-owned runtime, never a process-global second profile."""
+    if getattr(request.app.state, "runtime", None) is None:
+        from ..runtime.context import RuntimeContext
+
+        request.app.state.runtime = RuntimeContext(
+            request.app.state.profile, request.app.state.config
+        )
+    return request.app.state.runtime
 
 
-async def cleanup_dependencies():
-    """Cleanup dependencies on shutdown"""
-    # Cleanup can be added here if needed
-    logger.info("Dependencies cleaned up")
+async def init_dependencies(app):
+    if getattr(app.state, "runtime", None) is None:
+        from ..runtime.context import RuntimeContext
+
+        app.state.runtime = RuntimeContext(app.state.profile, app.state.config)
 
 
-@lru_cache()
-def get_config() -> Config:
-    """Get application configuration (cached)"""
-    return Config()
+async def cleanup_dependencies(app):
+    if getattr(app.state, "runtime", None) is not None:
+        app.state.runtime.close()
+        app.state.runtime = None
 
 
-def get_db_manager() -> DatabaseManager:
-    """Get database manager instance"""
-    config = get_config()
-    return DatabaseManager(config.storage)
+def get_config(request: Request) -> Config:
+    return get_runtime(request).config
 
 
-def get_db() -> Generator:
-    """Get database session"""
-    db_manager = get_db_manager()
-    db_manager.initialize()
-    session = db_manager.get_session()
-    try:
+def get_db_manager(request: Request) -> DatabaseManager:
+    return get_runtime(request).storage.db_manager
+
+
+def get_db(request: Request) -> Generator:
+    with get_db_manager(request).session_scope() as session:
         yield session
-    finally:
-        session.close()
 
 
-@lru_cache()
-def get_storage() -> DocumentStore:
-    """Get document storage instance (cached)"""
-    config = get_config()
-    store = DocumentStore(config.storage)
-    store.initialize()
-    return store
+def get_storage(request: Request) -> DocumentStore:
+    return get_runtime(request).storage
 
 
-@lru_cache()
-def get_search_engine() -> SearchEngine:
-    """Get search engine instance (cached)"""
-    return SearchEngine(index_dir=api_config.search_index_dir)
+def get_search_engine(request: Request) -> SearchEngine:
+    return get_runtime(request).search
 
 
-@lru_cache()
-def get_scanner() -> DocumentScanner:
-    """Get document scanner instance (cached)"""
-    config = get_config()
-    return DocumentScanner(config.scanner)
+def get_scanner(request: Request) -> DocumentScanner:
+    return DocumentScanner(get_config(request).scanner)
 
 
-def verify_token(
-    credentials: Optional[HTTPAuthorizationCredentials] = Depends(security)
-) -> Optional[str]:
-    """Verify authentication token
-    
-    Args:
-        credentials: HTTP authorization credentials
-        
-    Returns:
-        User ID if authenticated, None if auth disabled
-        
-    Raises:
-        HTTPException: If authentication fails
-    """
-    if not api_config.auth_enabled:
-        return None
-    
-    if not credentials:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    
-    # TODO: Implement actual token verification
-    # For now, just check if token exists
-    token = credentials.credentials
-    if not token:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid authentication credentials",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    
-    return "user123"  # Placeholder user ID
+def verify_token(request: Request) -> str:
+    # LocalBoundary authenticates every API and WebSocket before dependencies run.
+    return "local-user"
 
 
 class RateLimiter:
     """Simple rate limiter dependency"""
-    
+
     def __init__(self):
         self.requests = {}
-    
-    def __call__(self, user_id: Optional[str] = Depends(verify_token)):
-        """Check rate limit for user
-        
-        Args:
-            user_id: User ID from authentication
-            
-        Raises:
-            HTTPException: If rate limit exceeded
-        """
+
+    def __call__(self, request: Request):
+        """Bound local API request bursts without an external service."""
+        import time
+        from collections import deque
+
         if not api_config.rate_limit_enabled:
             return
-        
-        # TODO: Implement actual rate limiting with Redis or similar
-        # For now, this is a placeholder
-        pass
+        now = time.monotonic()
+        bucket = getattr(request.app.state, "request_times", None)
+        if bucket is None:
+            bucket = deque()
+            request.app.state.request_times = bucket
+        while bucket and bucket[0] < now - api_config.rate_limit_period:
+            bucket.popleft()
+        if len(bucket) >= 1000:
+            raise HTTPException(status_code=429, detail="Too many requests; try again shortly.")
+        bucket.append(now)
 
 
 # Create rate limiter instance
@@ -156,30 +105,23 @@ rate_limiter = RateLimiter()
 
 class Pagination:
     """Pagination parameters dependency"""
-    
-    def __init__(
-        self,
-        page: int = 1,
-        page_size: int = api_config.default_page_size
-    ):
+
+    def __init__(self, page: int = 1, page_size: int = api_config.default_page_size):
         """Initialize pagination parameters
-        
+
         Args:
             page: Page number (1-indexed)
             page_size: Items per page
         """
         if page < 1:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Page must be >= 1"
-            )
-        
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Page must be >= 1")
+
         if page_size < 1 or page_size > api_config.max_page_size:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Page size must be between 1 and {api_config.max_page_size}"
+                detail=f"Page size must be between 1 and {api_config.max_page_size}",
             )
-        
+
         self.page = page
         self.page_size = page_size
         self.offset = (page - 1) * page_size
