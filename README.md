@@ -1,5 +1,7 @@
 # DocScope
 
+Created by [Philip Regenie](https://crossformdev.com/about.html#philip-regenie), founder of [Crossform Systems](https://crossformdev.com/work.html).
+
 DocScope opens your **development documentation folder** so you can sort, search, and read the plans, contracts, designs, trackers, and implementation notes created during your work. Markdown is the primary reading experience. Files stay in their original folders.
 
 ## Everyday workflow
